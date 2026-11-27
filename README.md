@@ -20,6 +20,10 @@ Google Maps works **without an API key**: locations are saved as coordinates/lin
 
 Data is currently stored in the browser (localStorage) on each device. Use **Settings → Download backup** regularly. A cloud database (Supabase) with staff logins is planned for a later phase. The store's API (`src/lib/store.tsx`) is designed so that swap doesn't change the pages.
 
+## Deploy
+
+Cloudflare deployment files are included: see [DEPLOY.md](DEPLOY.md) (`npm run deploy`).
+
 ## Run
 
 ```bash

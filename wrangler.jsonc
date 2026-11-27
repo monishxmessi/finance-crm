@@ -1,0 +1,12 @@
+// Cloudflare Workers (static assets) config for Sri Mithran Finance.
+// Deploy:  npm run deploy        (builds dist-web/ then runs `wrangler deploy`)
+// Docs:    https://developers.cloudflare.com/workers/static-assets/
+{
+  "name": "sri-mithran-finance",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist-web",
+    // unknown paths load the app instead of a 404
+    "not_found_handling": "single-page-application"
+  }
+}

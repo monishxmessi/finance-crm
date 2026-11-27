@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "build:demo": "vite build --config demo/vite.config.mts"
+    "build:demo": "vite build --config demo/vite.config.mts",
+    "build:web": "vite build --config demo/vite.config.mts --mode web",
+    "deploy": "npm run build:web && npx wrangler@4 deploy",
+    "preview:web": "npm run build:web && npx wrangler@4 dev"
   },
   "dependencies": {
     "clsx": "^2.1.1",

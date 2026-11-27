@@ -1,0 +1,16 @@
+{
+  "name": "Sri Mithran Finance",
+  "short_name": "Sri Mithran",
+  "description": "Loans, EMI collections, customers, assets and locations",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9ecf2",
+  "theme_color": "#0f1f4b",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
