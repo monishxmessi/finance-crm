@@ -8,7 +8,7 @@ The app runs entirely in the browser, so Cloudflare serves it as static files (f
 | `.github/workflows/deploy-cloudflare.yml` | Auto-deploys on every push to `main` |
 | `demo/public/_headers` | Security + caching headers |
 | `demo/public/manifest.webmanifest`, `icons/` | "Add to Home screen" app with your logo |
-| `npm run build:web` | Builds the full app into `dist-web/` |
+| `npm run build` / `npm run build:web` | Builds the full app into `dist-web/` (the Next.js build is `npm run build:next`) |
 | `npm run deploy` | Builds and deploys in one step |
 
 Your site will be at `https://sri-mithran-finance.<your-account>.workers.dev` (change `name` in `wrangler.jsonc` for a different address).
@@ -21,7 +21,7 @@ Your site will be at `https://sri-mithran-finance.<your-account>.workers.dev` (c
 2. **Workers & Pages → Create → Import a repository** and connect GitHub.
 3. Pick the `finance-crm` repository and the branch to deploy.
 4. Set:
-   - **Build command:** `npm run build:web`
+   - **Build command:** `npm run build` (or leave empty: `wrangler deploy` builds it too)
    - **Deploy command:** `npx wrangler deploy`
 5. **Deploy**. Every push to that branch redeploys automatically.
 
