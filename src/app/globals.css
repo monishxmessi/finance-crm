@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #e9ecf2;
+  --color-shell: #f4f5f8;
+  --color-surface: #ffffff;
+  --color-ink: #16181d;
+  --color-muted: #6b7280;
+  --color-line: #e6e8ee;
+
+  --color-brand: #3b82f6;
+  --color-brand-deep: #2563eb;
+  --color-paid: #16c172;
+  --color-due: #3b82f6;
+  --color-partial: #8b5cf6;
+  --color-overdue: #ef4444;
+  --color-highlight: #fcd34d;
+
+  --radius-card: 28px;
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
+  --shadow-pill: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px -6px rgba(16, 24, 40, 0.15);
+  --shadow-lift: 0 12px 32px -12px rgba(37, 99, 235, 0.45);
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@utility card {
+  @apply rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)];
+}
+@utility pill {
+  @apply inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-[var(--shadow-pill)] transition hover:-translate-y-px hover:shadow-md;
+}
+@utility pill-active {
+  @apply bg-gradient-to-b from-white to-[#e8eefb] ring-1 ring-brand/15;
+}
+@utility icon-btn {
+  @apply inline-flex size-11 items-center justify-center rounded-full bg-surface text-ink shadow-[var(--shadow-pill)] transition hover:-translate-y-px hover:shadow-md;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-gradient-to-b from-brand to-brand-deep text-white shadow-[var(--shadow-lift)] hover:brightness-110;
+}
+@utility btn-ghost {
+  @apply btn bg-surface text-ink ring-1 ring-line hover:bg-shell;
+}
+@utility btn-danger {
+  @apply btn bg-overdue/10 text-overdue hover:bg-overdue/15;
+}
+@utility input {
+  @apply w-full rounded-2xl border border-line bg-shell/60 px-4 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/70 focus:border-brand/50 focus:bg-white focus:ring-4 focus:ring-brand/10;
+}
+@utility label {
+  @apply mb-1.5 block text-xs font-medium text-muted;
+}
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(148, 163, 184, 0.28) 0 2px,
+    transparent 2px 9px
+  );
+  background-color: #eceef3;
+}
+@utility glass {
+  @apply bg-white/70 backdrop-blur-xl;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

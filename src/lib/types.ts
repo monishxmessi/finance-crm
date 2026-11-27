@@ -1,0 +1,109 @@
+export type LoanType = "gold" | "vehicle" | "personal" | "property" | "business" | "daily";
+export type Frequency = "daily" | "weekly" | "monthly";
+export type InterestMethod = "flat" | "reducing";
+export type KycStatus = "verified" | "pending" | "rejected";
+export type Risk = "low" | "medium" | "high";
+export type PayMode = "cash" | "upi" | "bank" | "cheque";
+export type LoanStatus = "pending" | "active" | "closed";
+export type AssetKind = "gold" | "vehicle" | "property" | "other";
+export type AssetStatus = "pledged" | "released" | "seized" | "auctioned";
+
+export interface Location {
+  lat?: number;
+  lng?: number;
+  /** Original Google Maps link (may be a short link that can't be parsed). */
+  url?: string;
+}
+
+export interface Guarantor {
+  name: string;
+  phone: string;
+  relation: string;
+  address: string;
+  location?: Location;
+}
+
+export interface Customer {
+  id: string;
+  code: string;
+  name: string;
+  phone: string;
+  altPhone?: string;
+  email?: string;
+  dob?: string;
+  gender?: "male" | "female" | "other";
+  occupation?: string;
+  monthlyIncome?: number;
+  address: string;
+  area: string;
+  city: string;
+  pincode?: string;
+  location?: Location;
+  aadhaar?: string;
+  pan?: string;
+  photo?: string;
+  kycStatus: KycStatus;
+  risk: Risk;
+  guarantor?: Guarantor;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface Asset {
+  kind: AssetKind;
+  description: string;
+  value: number;
+  status: AssetStatus;
+  /** Gold: weight/purity. Vehicle: reg no, chassis, insurance expiry. Property: survey no. */
+  details: Record<string, string>;
+  location?: Location;
+}
+
+export interface Loan {
+  id: string;
+  code: string;
+  customerId: string;
+  type: LoanType;
+  principal: number;
+  /** Annual interest rate in percent. */
+  rate: number;
+  method: InterestMethod;
+  frequency: Frequency;
+  /** Number of installments. */
+  tenure: number;
+  startDate: string;
+  processingFee: number;
+  status: LoanStatus;
+  asset?: Asset;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface Payment {
+  id: string;
+  receiptNo: string;
+  loanId: string;
+  amount: number;
+  date: string;
+  mode: PayMode;
+  note?: string;
+  collectedBy?: string;
+  /** GPS where the payment was collected (field agent check-in). */
+  location?: Location;
+  createdAt: string;
+}
+
+export interface BusinessSettings {
+  name: string;
+  address: string;
+  phone: string;
+  gstin?: string;
+}
+
+export interface DB {
+  settings?: BusinessSettings;
+  customers: Customer[];
+  loans: Loan[];
+  payments: Payment[];
+  seq: { customer: number; loan: number; receipt: number };
+}
