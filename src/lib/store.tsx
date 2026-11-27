@@ -163,7 +163,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         payments: d.payments.filter((p) => !loanIds.has(p.loanId)),
       };
     });
-  }, [commit]);
+  }, [commit, log]);
 
   const addLoan = useCallback((l: NewLoan) => {
     const d = ref.current;
@@ -179,13 +179,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       log(patch.status === "active" ? (l.status === "pending" ? "Loan approved" : "Loan reopened") : "Loan closed", `${l.code} · ${cname(l.customerId)}`, `/loans/${id}`);
     if (l?.asset && patch.asset && patch.asset.status !== l.asset.status) log("Asset status", `${l.code}: ${l.asset.status} → ${patch.asset.status}`, `/loans/${id}`);
     commit((d) => ({ ...d, loans: d.loans.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
-  }, [commit]);
+  }, [commit, log]);
 
   const deleteLoan = useCallback((id: string) => {
     const l = lcode(id);
     if (l) log("Loan deleted", `${l.code} · ${cname(l.customerId)}`);
     commit((d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id), payments: d.payments.filter((p) => p.loanId !== id) }));
-  }, [commit]);
+  }, [commit, log]);
 
   const addPayment = useCallback((p: NewPayment) => {
     const d = ref.current;
@@ -205,7 +205,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const p = ref.current.payments.find((x) => x.id === id);
     if (p) log("Payment deleted", `${p.receiptNo} · ${inr(p.amount)}`, `/loans/${p.loanId}`);
     commit((d) => ({ ...d, payments: d.payments.filter((p) => p.id !== id) }));
-  }, [commit]);
+  }, [commit, log]);
 
   const value: Store = {
     ready,

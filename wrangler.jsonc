@@ -1,9 +1,11 @@
 // Cloudflare Workers (static assets) config for Sri Mithran Finance.
-// Deploy:  npm run deploy        (builds dist-web/ then runs `wrangler deploy`)
+// Deploy:  npx wrangler deploy   (or npm run deploy). Cloudflare dashboard: build command `npm run build`, deploy command `npx wrangler deploy`
 // Docs:    https://developers.cloudflare.com/workers/static-assets/
 {
   "name": "sri-mithran-finance",
   "compatibility_date": "2025-09-01",
+  // builds dist-web/ before every deploy, so `npx wrangler deploy` works on its own
+  "build": { "command": "npm run build:web" },
   "assets": {
     "directory": "./dist-web",
     // unknown paths load the app instead of a 404
