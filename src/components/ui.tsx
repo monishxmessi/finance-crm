@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={clsx("card", className)}>{children}</div>;
@@ -160,4 +160,78 @@ export function Progress({ value, tone = "green" }: { value: number; tone?: "gre
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx("animate-pulse rounded-2xl bg-white/60", className)} />;
+}
+
+/* ---------- In-app confirm dialog (replaces window.confirm) ---------- */
+
+type ConfirmReq = { message: string; ok: string; danger: boolean; resolve: (v: boolean) => void };
+let confirmReq: ConfirmReq | null = null;
+const confirmListeners = new Set<() => void>();
+const emitConfirm = () => confirmListeners.forEach((l) => l());
+
+/** Ask the user to confirm. Resolves true on OK, false on cancel. */
+export function confirmDialog(message: string, opts: { ok?: string; danger?: boolean } = {}): Promise<boolean> {
+  return new Promise((resolve) => {
+    confirmReq?.resolve(false);
+    confirmReq = { message, ok: opts.ok ?? "Confirm", danger: opts.danger ?? true, resolve };
+    emitConfirm();
+  });
+}
+
+export function ConfirmHost() {
+  const req = useSyncExternalStore(
+    (l) => (confirmListeners.add(l), () => confirmListeners.delete(l)),
+    () => confirmReq,
+    () => null,
+  );
+  const close = (v: boolean) => {
+    req?.resolve(v);
+    confirmReq = null;
+    emitConfirm();
+  };
+  return (
+    <Modal open={!!req} onClose={() => close(false)} title="Please confirm">
+      <p className="text-sm text-muted">{req?.message}</p>
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <button className="btn-ghost" onClick={() => close(false)}>
+          Cancel
+        </button>
+        <button className={req?.danger ? "btn bg-overdue text-white hover:brightness-110" : "btn-primary"} onClick={() => close(true)} autoFocus>
+          {req?.ok}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Map preview ---------- */
+
+export const IS_DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
+
+/** Keyless Google Maps embed. In the hosted demo (where iframes are blocked) shows a link card instead. */
+export function MapFrame({ src, href, className, label }: { src?: string; href?: string; className?: string; label?: string }) {
+  if (!src) return null;
+  if (IS_DEMO)
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className={clsx("relative flex flex-col items-center justify-center gap-2 overflow-hidden bg-[#e8f0e6] text-center text-sm text-[#2c5a3a]", className)}
+      >
+        <svg className="absolute inset-0 size-full opacity-60" preserveAspectRatio="none" viewBox="0 0 400 200" aria-hidden>
+          <path d="M0 140 C80 120 120 160 200 130 S330 90 400 110" stroke="#fff" strokeWidth="14" fill="none" />
+          <path d="M120 0 L160 200" stroke="#fff" strokeWidth="8" />
+          <path d="M0 60 L400 40" stroke="#fff" strokeWidth="6" />
+          <path d="M290 0 C300 80 260 140 300 200" stroke="#cfe0f5" strokeWidth="18" fill="none" />
+        </svg>
+        <span className="relative inline-flex size-11 items-center justify-center rounded-full bg-overdue text-white shadow-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
+          </svg>
+        </span>
+        <span className="relative rounded-full bg-white/90 px-3 py-1 font-medium">{label ?? "Open in Google Maps"}</span>
+      </a>
+    );
+  return <iframe title="Map" src={src} className={clsx("border-0", className)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />;
 }

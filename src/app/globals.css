@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-tamil), ui-sans-serif, system-ui, sans-serif;
 
   --color-canvas: #e9ecf2;
   --color-shell: #f4f5f8;
@@ -10,8 +10,11 @@
   --color-muted: #6b7280;
   --color-line: #e6e8ee;
 
-  --color-brand: #3b82f6;
-  --color-brand-deep: #2563eb;
+  /* Sri Mithran Finance: royal navy + temple gold */
+  --color-brand: #1f3f99;
+  --color-brand-deep: #0f1f4b;
+  --color-gold: #d4a62a;
+  --color-gold-deep: #a97c12;
   --color-paid: #16c172;
   --color-due: #3b82f6;
   --color-partial: #8b5cf6;
@@ -21,7 +24,7 @@
   --radius-card: 28px;
   --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
   --shadow-pill: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px -6px rgba(16, 24, 40, 0.15);
-  --shadow-lift: 0 12px 32px -12px rgba(37, 99, 235, 0.45);
+  --shadow-lift: 0 12px 32px -12px rgba(15, 31, 75, 0.5);
 }
 
 html,

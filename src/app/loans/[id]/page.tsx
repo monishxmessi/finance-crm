@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { PaymentModal, whatsappLink } from "@/components/PaymentModal";
 import { AssetBadge, HealthBadge, INST_LABEL, INST_TONE } from "@/components/status";
-import { Avatar, Badge, Card, Progress, Segmented } from "@/components/ui";
+import { Avatar, Badge, Card, Progress, Segmented, confirmDialog } from "@/components/ui";
 import { fmtDate } from "@/lib/dates";
 import { FREQ_LABEL, LOAN_TYPES, inr, overdueBucket } from "@/lib/finance";
 import { mapsLink } from "@/lib/maps";
@@ -156,7 +156,7 @@ export default function LoanDetail() {
                   <button
                     className="text-muted hover:text-overdue"
                     aria-label="Delete payment"
-                    onClick={() => confirm(`Delete payment ${p.receiptNo} of ${inr(p.amount)}?`) && deletePayment(p.id)}
+                    onClick={async () => (await confirmDialog(`Delete payment ${p.receiptNo} of ${inr(p.amount)}?`, { ok: "Delete" })) && deletePayment(p.id)}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -231,8 +231,8 @@ export default function LoanDetail() {
             {loan.status === "active" && (
               <button
                 className="btn-ghost w-full"
-                onClick={() => {
-                  if (s.outstanding > 0 && !confirm(`Outstanding is ${inr(s.outstanding)}. Close loan anyway (foreclosure / waiver)?`)) return;
+                onClick={async () => {
+                  if (s.outstanding > 0 && !(await confirmDialog(`Outstanding is ${inr(s.outstanding)}. Close loan anyway (foreclosure / waiver)?`, { ok: "Close loan" }))) return;
                   updateLoan(loan.id, { status: "closed", asset: loan.asset ? { ...loan.asset, status: "released" } : undefined });
                 }}
               >
@@ -246,8 +246,8 @@ export default function LoanDetail() {
             )}
             <button
               className="btn-danger w-full"
-              onClick={() => {
-                if (confirm(`Delete ${loan.code} and its ${payments.length} payments?`)) {
+              onClick={async () => {
+                if (await confirmDialog(`Delete ${loan.code} and its ${payments.length} payments?`, { ok: "Delete" })) {
                   deleteLoan(loan.id);
                   router.push("/loans");
                 }

@@ -2,7 +2,8 @@
 
 import { Database, Download, RotateCcw, Save, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
-import { Card, Field, PageHeader } from "@/components/ui";
+import { Card, Field, PageHeader, confirmDialog } from "@/components/ui";
+import { saveFile } from "@/lib/save";
 import { useStore } from "@/lib/store";
 import type { BusinessSettings, DB } from "@/lib/types";
 
@@ -17,19 +18,14 @@ export default function SettingsPage() {
   };
 
   const backup = () => {
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `finance-crm-backup-${today}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveFile(`finance-crm-backup-${today}.json`, new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }));
   };
 
   const restore = async (file: File) => {
     try {
       const data = JSON.parse(await file.text()) as DB;
       if (!Array.isArray(data.customers) || !Array.isArray(data.loans) || !Array.isArray(data.payments) || !data.seq) throw new Error();
-      if (!confirm(`Replace all current data with this backup (${data.customers.length} customers, ${data.loans.length} loans)?`)) return;
+      if (!(await confirmDialog(`Replace all current data with this backup (${data.customers.length} customers, ${data.loans.length} loans)?`, { ok: "Restore" }))) return;
       importDB(data);
       setBiz(data.settings ?? { name: "", address: "", phone: "" });
       flash("Backup restored");
@@ -75,7 +71,7 @@ export default function SettingsPage() {
         <Card className="p-5 sm:p-6">
           <h2 className="mb-1 text-lg font-medium">Data & backup</h2>
           <p className="mb-4 text-sm text-muted">
-            Data is currently saved in this browser on this device. Download a backup regularly. (A cloud database with staff logins comes in a later phase.)
+            Data is saved in this browser on this device. Download a backup regularly. (A cloud database with staff logins comes in a later phase.)
           </p>
           <div className="mb-4 grid grid-cols-3 gap-2 text-center text-sm">
             {[
@@ -97,12 +93,12 @@ export default function SettingsPage() {
               <Upload size={16} /> Restore backup
               <input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
             </label>
-            <button className="btn-ghost" onClick={() => confirm("Replace all data with fresh demo data?") && (resetDemo(), flash("Demo data loaded"))}>
+            <button className="btn-ghost" onClick={async () => (await confirmDialog("Replace all data with fresh demo data?", { ok: "Load demo" })) && (resetDemo(), flash("Demo data loaded"))}>
               <RotateCcw size={16} /> Load demo data
             </button>
             <button
               className="btn-danger"
-              onClick={() => confirm("Delete ALL customers, loans and payments? Download a backup first!") && (clearAll(), flash("All data cleared — start fresh"))}
+              onClick={async () => (await confirmDialog("Delete ALL customers, loans and payments? Download a backup first!", { ok: "Delete all" })) && (clearAll(), flash("All data cleared — start fresh"))}
             >
               <Trash2 size={16} /> Clear all (start real data)
             </button>

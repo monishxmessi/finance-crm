@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { whatsappLink } from "@/components/PaymentModal";
 import { HealthBadge, KycBadge, RiskBadge } from "@/components/status";
-import { Avatar, Card, Empty, Progress } from "@/components/ui";
+import { Avatar, Card, Empty, MapFrame, Progress, confirmDialog } from "@/components/ui";
 import { fmtDate } from "@/lib/dates";
 import { LOAN_TYPES, inr } from "@/lib/finance";
 import { kycChecklist } from "@/lib/kyc";
@@ -43,8 +43,8 @@ export default function CustomerDetail() {
     }
   };
 
-  const remove = () => {
-    if (confirm(`Delete ${c.name} and all their loans & payments? This cannot be undone.`)) {
+  const remove = async () => {
+    if (await confirmDialog(`Delete ${c.name} and all their loans & payments? This cannot be undone.`, { ok: "Delete" })) {
       deleteCustomer(c.id);
       router.push("/customers");
     }
@@ -165,7 +165,7 @@ export default function CustomerDetail() {
         <div className="space-y-4 lg:space-y-5">
           {/* Location */}
           <Card className="overflow-hidden">
-            {embed && <iframe title="Customer location" src={embed} className="h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
+            <MapFrame src={embed} href={link} className="h-56 w-full" />
             <div className="p-5">
               <p className="flex items-start gap-2 text-sm">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-brand" />

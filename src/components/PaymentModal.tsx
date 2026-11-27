@@ -81,7 +81,7 @@ export function PaymentModal({ loanId, open, onClose }: { loanId?: string; open:
             <MessageCircle size={16} /> WhatsApp receipt
           </a>
           <Link className="btn-ghost" href={`/receipt/${done.id}`} onClick={onClose}>
-            <Printer size={16} /> Print receipt
+            <Printer size={16} /> View receipt
           </Link>
         </div>
       </Modal>

@@ -2,7 +2,7 @@
 
 import { Download, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Card, Field, PageHeader, Stat } from "@/components/ui";
+import { Card, Field, IS_DEMO, PageHeader, Stat } from "@/components/ui";
 import { downloadCSV } from "@/lib/csv";
 import { addDays, addMonths, fmtDate, parseISO } from "@/lib/dates";
 import { LOAN_TYPES, inr, overdueBucket } from "@/lib/finance";
@@ -78,9 +78,11 @@ export default function ReportsPage() {
         subtitle={`${fmtDate(from)} – ${fmtDate(to)}`}
         actions={
           <>
-            <button className="btn-ghost no-print" onClick={() => window.print()}>
-              <Printer size={16} /> Print
-            </button>
+            {!IS_DEMO && (
+              <button className="btn-ghost no-print" onClick={() => window.print()}>
+                <Printer size={16} /> Print
+              </button>
+            )}
             <button className="btn-primary no-print" onClick={exportDayBook}>
               <Download size={16} /> Day book (Excel)
             </button>

@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Check, Copy, ExternalLink, Home, MapPin, Navigation, Search, Share2, User, Users } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Avatar, Badge, PageHeader, Segmented } from "@/components/ui";
+import { Avatar, Badge, MapFrame, PageHeader, Segmented } from "@/components/ui";
 import { directionsLink, embedSrc, fmtCoords, hasCoords, mapsLink } from "@/lib/maps";
 import { useStore } from "@/lib/store";
 import type { Location } from "@/lib/types";
@@ -155,7 +155,7 @@ export default function LocationsPage() {
         <div className="card overflow-hidden">
           {active ? (
             <>
-              <iframe key={active.key} title="Map" src={embedSrc(active.loc, active.address)} className="h-[420px] w-full border-0 lg:h-[560px]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+              <MapFrame key={active.key} src={embedSrc(active.loc, active.address)} href={link} label={`Open ${active.title} in Google Maps`} className="h-[320px] w-full lg:h-[560px]" />
               <div className="flex flex-wrap items-center gap-3 p-5">
                 <div className="min-w-0 flex-1">
                   <Link href={active.href} className="text-lg hover:text-brand">

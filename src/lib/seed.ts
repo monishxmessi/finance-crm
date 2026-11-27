@@ -1,5 +1,6 @@
 import { addDays, addMonths, todayISO } from "./dates";
 import { buildSchedule } from "./finance";
+import { BRAND } from "./brand";
 import type { Customer, DB, Loan, Payment } from "./types";
 
 /** Demo data generated relative to today so the dashboard always looks alive. */
@@ -131,7 +132,7 @@ export function seedDB(): DB {
   }
 
   return {
-    settings: { name: "Sri Lakshmi Finance", address: "45, Anna Salai, T. Nagar, Chennai 600017", phone: "044 2434 5678" },
+    settings: { name: BRAND.name, address: "", phone: BRAND.phones.join(" / ") },
     customers,
     loans,
     payments,

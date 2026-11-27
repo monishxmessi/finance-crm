@@ -3,9 +3,11 @@
 import { ArrowLeft, MessageCircle, Printer } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { whatsappLink } from "@/components/PaymentModal";
+import { IS_DEMO } from "@/components/ui";
 import { fmtDate } from "@/lib/dates";
 import { LOAN_TYPES, inr } from "@/lib/finance";
 import { useStore } from "@/lib/store";
+import { BRAND, LOGO } from "@/lib/brand";
 
 function words(n: number): string {
   const a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
@@ -34,7 +36,7 @@ export default function ReceiptPage() {
   const loan = db.loans.find((l) => l.id === p.loanId)!;
   const c = customer(loan.customerId)!;
   const s = summaries[loan.id];
-  const biz = db.settings ?? { name: "Your Finance", address: "Set your business address in Settings", phone: "" };
+  const biz = db.settings ?? { name: BRAND.name, address: "", phone: BRAND.phones.join(" / ") };
 
   const msg = `Payment received ✅\nReceipt: ${p.receiptNo}\nCustomer: ${c.name}\nLoan: ${loan.code}\nAmount: ${inr(p.amount)}\nDate: ${fmtDate(p.date)}\nBalance: ${inr(s.outstanding)}\n— ${biz.name}`;
 
@@ -47,18 +49,24 @@ export default function ReceiptPage() {
         <a className="btn-ghost ml-auto" href={whatsappLink(c.phone, msg)} target="_blank" rel="noreferrer">
           <MessageCircle size={16} /> WhatsApp
         </a>
-        <button className="btn-primary" onClick={() => window.print()}>
-          <Printer size={16} /> Print / PDF
-        </button>
+        {!IS_DEMO && (
+          <button className="btn-primary" onClick={() => window.print()}>
+            <Printer size={16} /> Print / PDF
+          </button>
+        )}
       </div>
 
       <div className="card p-8 print:shadow-none">
         <div className="flex items-start justify-between gap-4 border-b border-dashed border-line pb-5">
-          <div>
-            <p className="text-2xl font-semibold">{biz.name}</p>
-            <p className="text-sm text-muted">{biz.address}</p>
+          <div className="flex items-center gap-3">
+            <img src={LOGO} alt="" className="size-16 rounded-xl object-contain ring-1 ring-gold/50" />
+            <div>
+            <p className="text-2xl font-semibold text-brand-deep">{biz.name}</p>
+            {biz.name === BRAND.name && <p className="text-sm font-medium text-gold-deep">{BRAND.tamil}</p>}
+            {biz.address ? <p className="text-sm text-muted">{biz.address}</p> : <p className="text-sm italic text-muted">{BRAND.tagline}</p>}
             {biz.phone && <p className="text-sm text-muted">📞 {biz.phone}</p>}
             {biz.gstin && <p className="text-xs text-muted">GSTIN {biz.gstin}</p>}
+            </div>
           </div>
           <div className="text-right">
             <p className="text-xs uppercase tracking-widest text-muted">Payment receipt</p>

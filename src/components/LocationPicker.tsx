@@ -4,6 +4,7 @@ import { ExternalLink, LocateFixed, MapPin, Navigation, Search, X } from "lucide
 import { useEffect, useState } from "react";
 import { currentPosition, directionsLink, embedSrc, fmtCoords, hasCoords, mapsLink, parseLocation } from "@/lib/maps";
 import type { Location } from "@/lib/types";
+import { MapFrame } from "./ui";
 
 export function LocationPicker({ value, onChange, address }: { value?: Location; onChange: (l?: Location) => void; address?: string }) {
   const [text, setText] = useState(value?.url ?? fmtCoords(value));
@@ -100,7 +101,7 @@ export function LocationPicker({ value, onChange, address }: { value?: Location;
         </p>
       )}
       {embed && (
-        <iframe title="Location preview" src={embed} className="h-52 w-full rounded-2xl border-0 ring-1 ring-line" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        <MapFrame src={embed} href={open} className="h-52 w-full rounded-2xl ring-1 ring-line" />
       )}
     </div>
   );

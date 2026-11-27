@@ -1,3 +1,5 @@
+import { saveFile } from "./save";
+
 /** Download rows as a CSV file (opens in Excel / Google Sheets). */
 export function downloadCSV(filename: string, rows: Record<string, string | number | undefined>[]) {
   if (!rows.length) return;
@@ -7,10 +9,5 @@ export function downloadCSV(filename: string, rows: Record<string, string | numb
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => esc(r[h])).join(","))].join("\n");
-  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  return saveFile(filename, new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
 }

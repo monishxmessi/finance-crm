@@ -12,7 +12,7 @@ import type { Customer, DB, Loan, Payment } from "./types";
  * so pages won't change when the database is swapped in.
  */
 
-const KEY = "finance-crm:v1";
+const KEY = "sri-mithran-finance:v2";
 
 type NewCustomer = Omit<Customer, "id" | "code" | "createdAt">;
 type NewLoan = Omit<Loan, "id" | "code" | "createdAt">;

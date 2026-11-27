@@ -21,7 +21,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { fmtDate, diffDays } from "@/lib/dates";
 import { inr } from "@/lib/finance";
 import { useStore } from "@/lib/store";
-import { Avatar, Modal, Skeleton } from "./ui";
+import { Avatar, ConfirmHost, Modal, Skeleton } from "./ui";
+import { BRAND, LOGO } from "@/lib/brand";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: Home },
@@ -37,12 +38,8 @@ const isActive = (path: string, href: string) => (href === "/" ? path === "/" : 
 
 function Logo() {
   return (
-    <Link href="/" className="inline-flex size-12 items-center justify-center rounded-2xl bg-white shadow-[var(--shadow-pill)]" aria-label="Home">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-        <rect x="2" y="9" width="5" height="15" rx="2.5" fill="#3b82f6" />
-        <rect x="10.5" y="3" width="5" height="21" rx="2.5" fill="#2563eb" />
-        <rect x="19" y="13" width="5" height="11" rx="2.5" fill="#93c5fd" />
-      </svg>
+    <Link href="/" className="inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-pill)] ring-1 ring-gold/40" aria-label={BRAND.name}>
+      <img src={LOGO} alt={BRAND.name} className="size-full object-contain" />
     </Link>
   );
 }
@@ -88,6 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MobileNav path={path} />
       {ready && <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />}
       {ready && <Notifications open={bellOpen} onClose={() => setBellOpen(false)} />}
+      <ConfirmHost />
     </div>
   );
 }
@@ -133,7 +131,7 @@ function TopBar({ path, onSearch, onBell }: { path: string; onSearch: () => void
           <Plus size={18} />
         </Link>
         <Link href="/settings" className="hidden sm:block" title="Profile & settings">
-          <Avatar name="Admin Owner" size={44} />
+          <Avatar name="Sri Mithran" photo={LOGO} size={44} className="bg-white" />
         </Link>
         <button onClick={onBell} className="icon-btn relative" aria-label="Notifications">
           <Bell size={18} strokeWidth={1.8} />

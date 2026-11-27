@@ -22,6 +22,8 @@ import { diffDays, fmtDate } from "@/lib/dates";
 import { LOAN_TYPES, inr } from "@/lib/finance";
 import { useStore } from "@/lib/store";
 import { kycChecklist } from "@/lib/kyc";
+import { BRAND, LOGO } from "@/lib/brand";
+import { Phone } from "lucide-react";
 
 export default function Dashboard() {
   const { db, summaries, today } = useStore();
@@ -45,6 +47,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
+      <BrandBand />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Total disbursed" value={inr(k.disbursed, { compact: true })} icon={<Banknote size={18} />} tone="blue" />
         <Stat label="Outstanding" value={inr(k.outstanding, { compact: true })} hint={`${k.active} active loans`} icon={<Wallet size={18} />} tone="purple" />
@@ -62,6 +65,36 @@ export default function Dashboard() {
         <Assistant />
       </div>
     </div>
+  );
+}
+
+function BrandBand() {
+  const { today } = useStore();
+  return (
+    <section className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-[#0f1f4b] via-[#16307a] to-[#0f1f4b] p-4 text-white shadow-[var(--shadow-soft)] sm:p-5">
+      <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full border-[10px] border-gold/30" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-deep via-[#f5d77a] to-gold-deep" />
+      <div className="relative flex flex-wrap items-center gap-4">
+        <span className="inline-flex size-16 shrink-0 overflow-hidden rounded-2xl bg-white ring-2 ring-gold sm:size-[72px]">
+          <img src={LOGO} alt="" className="size-full object-contain" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{BRAND.name}</h1>
+          <p className="text-[15px] font-medium text-[#f5d77a]">{BRAND.tamil}</p>
+          <p className="text-sm italic text-white/75">{BRAND.tagline}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="hidden rounded-full bg-white/10 px-3 py-2 text-sm text-white/85 ring-1 ring-white/15 md:inline">
+            {fmtDate(today, { weekday: "long", day: "numeric", month: "long" })}
+          </span>
+          {BRAND.phones.map((p) => (
+            <a key={p} href={`tel:${p}`} className="inline-flex items-center gap-2 rounded-full bg-gold px-3.5 py-2 text-sm font-semibold text-[#0f1f4b] shadow-[0_8px_20px_-10px_rgba(212,166,42,.9)] hover:brightness-105">
+              <Phone size={14} /> {p}
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -193,12 +226,12 @@ function Assistant() {
 
   return (
     <section id="assistant" className="card relative flex flex-col overflow-hidden p-5">
-      <div className="pointer-events-none absolute -top-10 left-1/2 size-56 -translate-x-1/2 rounded-full bg-brand/15 blur-3xl" />
+      <div className="pointer-events-none absolute -top-10 left-1/2 size-56 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
       {!answer ? (
         <div className="relative flex flex-1 flex-col items-center justify-center pt-4 text-center">
-          <div className="size-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#bfdbfe_18%,#60a5fa_48%,#2563eb_78%,#1e40af_100%)] shadow-[0_30px_60px_-20px_rgba(37,99,235,.65),inset_-10px_-14px_30px_rgba(30,64,175,.5)]" />
+          <div className="size-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#fde9a8_16%,#e3b23c_40%,#1f3f99_72%,#0f1f4b_100%)] shadow-[0_30px_60px_-20px_rgba(15,31,75,.65),inset_-10px_-14px_30px_rgba(15,31,75,.5)]" />
           <p className="mt-6 text-2xl leading-snug">
-            Welcome back
+            Vanakkam!
             <br />
             What can I help with today?
           </p>
