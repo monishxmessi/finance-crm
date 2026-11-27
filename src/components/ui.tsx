@@ -67,9 +67,9 @@ export function Avatar({ name, photo, size = 44, className }: { name: string; ph
   );
 }
 
-export function Stat({ label, value, hint, icon, tone = "blue" }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; tone?: Tone }) {
+export function Stat({ label, value, hint, icon, tone = "blue", delay }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; tone?: Tone; delay?: number }) {
   return (
-    <div className="card flex items-start gap-3 p-4">
+    <div className={clsx("card lift flex items-start gap-3 p-4", delay !== undefined && "anim-fade-up")} style={delay !== undefined ? ({ "--d": `${delay}ms` } as React.CSSProperties) : undefined}>
       {icon && <span className={clsx("inline-flex size-10 shrink-0 items-center justify-center rounded-2xl", TONES[tone])}>{icon}</span>}
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted">{label}</p>
@@ -153,7 +153,7 @@ export function Progress({ value, tone = "green" }: { value: number; tone?: "gre
   const c = tone === "green" ? "bg-paid" : tone === "red" ? "bg-overdue" : "bg-brand";
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-shell">
-      <div className={clsx("h-full rounded-full transition-all", c)} style={{ width: `${Math.round(value * 100)}%` }} />
+      <div className={clsx("anim-bar h-full rounded-full transition-all", c)} style={{ width: `${Math.round(value * 100)}%` }} />
     </div>
   );
 }

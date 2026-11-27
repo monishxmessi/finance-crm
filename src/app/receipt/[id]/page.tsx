@@ -2,7 +2,7 @@
 
 import { ArrowLeft, MessageCircle, Printer } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import { whatsappLink } from "@/components/PaymentModal";
+import { PAY_LABEL, whatsappLink } from "@/components/PaymentModal";
 import { IS_DEMO } from "@/components/ui";
 import { fmtDate } from "@/lib/dates";
 import { LOAN_TYPES, inr } from "@/lib/finance";
@@ -90,7 +90,8 @@ export default function ReceiptPage() {
             <p className="text-xs text-muted">Towards</p>
             <p className="font-medium">{LOAN_TYPES[loan.type].label}</p>
             <p className="text-muted">{loan.code}</p>
-            <p className="text-muted">Mode: {p.mode.toUpperCase()}</p>
+            <p className="text-muted">Paid by: {PAY_LABEL[p.mode]}</p>
+            {p.reference && <p className="text-muted">Ref: {p.reference}</p>}
           </div>
         </div>
 

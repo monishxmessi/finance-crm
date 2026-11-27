@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { todayISO } from "./dates";
 import { summarize, type LoanSummary } from "./finance";
 import { seedDB } from "./seed";
-import type { Customer, DB, Loan, Payment } from "./types";
+import type { BusinessSettings, Customer, DB, Loan, Payment } from "./types";
 
 /**
  * Local-first data store (saved in this browser's localStorage).
@@ -33,6 +33,7 @@ interface Store {
   deleteLoan: (id: string) => void;
   addPayment: (p: NewPayment) => Payment;
   deletePayment: (id: string) => void;
+  updateSettings: (patch: Partial<BusinessSettings>) => void;
   resetDemo: () => void;
   clearAll: () => void;
   importDB: (db: DB) => void;
@@ -152,7 +153,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     deleteLoan,
     addPayment,
     deletePayment,
-    resetDemo: () => commit(() => seedDB()),
+    updateSettings: (patch: Partial<BusinessSettings>) =>
+      commit((d) => ({ ...d, settings: { ...(d.settings ?? { name: "", address: "", phone: "" }), ...patch } })),
+    resetDemo: () => commit((d) => ({ ...seedDB(), settings: d.settings ? { ...seedDB().settings!, theme: d.settings.theme, payment: d.settings.payment } : seedDB().settings })),
     clearAll: () => commit(() => empty),
     importDB: (next: DB) => commit(() => next),
   };

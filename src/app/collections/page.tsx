@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { HandCoins, MessageCircle, Navigation, Phone, Route } from "lucide-react";
+import { HandCoins, MessageCircle, Navigation, Phone, QrCode, Route } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PaymentModal, whatsappLink } from "@/components/PaymentModal";
@@ -18,6 +18,7 @@ export default function CollectionsPage() {
   const [tab, setTab] = useState<Tab>("today");
   const [bucket, setBucket] = useState("");
   const [payLoan, setPayLoan] = useState<string | undefined>();
+  const [payMode, setPayMode] = useState<"cash" | "upi">("cash");
 
   const rows = useMemo(
     () =>
@@ -158,7 +159,24 @@ export default function CollectionsPage() {
                     <a href={directionsLink(c.location, addr)} target="_blank" rel="noreferrer" className="icon-btn size-9" aria-label="Navigate">
                       <Navigation size={15} />
                     </a>
-                    <button className="btn-primary ml-auto py-2" onClick={() => setPayLoan(l.id)}>
+                    <button
+                      className="btn-ghost ml-auto px-3 py-2"
+                      aria-label="Pay by QR"
+                      title="Pay by QR"
+                      onClick={() => {
+                        setPayMode("upi");
+                        setPayLoan(l.id);
+                      }}
+                    >
+                      <QrCode size={15} />
+                    </button>
+                    <button
+                      className="btn-primary py-2"
+                      onClick={() => {
+                        setPayMode("cash");
+                        setPayLoan(l.id);
+                      }}
+                    >
                       Collect
                     </button>
                   </div>
@@ -169,7 +187,7 @@ export default function CollectionsPage() {
         )}
       </div>
 
-      <PaymentModal loanId={payLoan || undefined} open={payLoan !== undefined} onClose={() => setPayLoan(undefined)} />
+      <PaymentModal loanId={payLoan || undefined} open={payLoan !== undefined} initialMode={payMode} onClose={() => setPayLoan(undefined)} />
     </>
   );
 }

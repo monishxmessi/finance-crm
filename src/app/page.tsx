@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CountUp } from "@/components/CountUp";
 import { EmiCalendar } from "@/components/EmiCalendar";
 import { PaymentModal } from "@/components/PaymentModal";
 import { Avatar, Stat } from "@/components/ui";
@@ -49,17 +50,19 @@ export default function Dashboard() {
     <div className="space-y-4 lg:space-y-5">
       <BrandBand />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Total disbursed" value={inr(k.disbursed, { compact: true })} icon={<Banknote size={18} />} tone="blue" />
-        <Stat label="Outstanding" value={inr(k.outstanding, { compact: true })} hint={`${k.active} active loans`} icon={<Wallet size={18} />} tone="purple" />
-        <Stat label="Collected today" value={inr(k.collectedToday)} icon={<HandCoins size={18} />} tone="green" />
-        <Stat label="This month" value={inr(k.collectedMonth, { compact: true })} icon={<CalendarDays size={18} />} tone="green" />
-        <Stat label="Overdue" value={inr(k.overdue, { compact: true })} hint={`${k.overdueLoans} loans late`} icon={<AlertTriangle size={18} />} tone="red" />
-        <Stat label="NPA (90+ days)" value={`${k.npaPct.toFixed(1)}%`} icon={<ChartColumn size={18} />} tone="amber" />
+        <Stat label="Total disbursed" value={<CountUp value={k.disbursed} format={(n) => inr(n, { compact: true })} />} delay={80} icon={<Banknote size={18} />} tone="blue" />
+        <Stat label="Outstanding" value={<CountUp value={k.outstanding} format={(n) => inr(n, { compact: true })} />} delay={140} hint={`${k.active} active loans`} icon={<Wallet size={18} />} tone="purple" />
+        <Stat label="Collected today" value={<CountUp value={k.collectedToday} format={(n) => inr(n)} />} delay={200} icon={<HandCoins size={18} />} tone="green" />
+        <Stat label="This month" value={<CountUp value={k.collectedMonth} format={(n) => inr(n, { compact: true })} />} delay={260} icon={<CalendarDays size={18} />} tone="green" />
+        <Stat label="Overdue" value={<CountUp value={k.overdue} format={(n) => inr(n, { compact: true })} />} delay={320} hint={`${k.overdueLoans} loans late`} icon={<AlertTriangle size={18} />} tone="red" />
+        <Stat label="NPA (90+ days)" value={<CountUp value={k.npaPct} format={(n) => `${n.toFixed(1)}%`} />} delay={380} icon={<ChartColumn size={18} />} tone="amber" />
       </div>
 
-      <EmiCalendar />
+      <div className="anim-fade-up" style={{ "--d": "300ms" } as React.CSSProperties}>
+        <EmiCalendar />
+      </div>
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+      <div className="anim-fade-up grid gap-4 lg:grid-cols-3 lg:gap-5" style={{ "--d": "450ms" } as React.CSSProperties}>
         <DueSoon />
         <NewCustomers />
         <Assistant />
@@ -71,16 +74,17 @@ export default function Dashboard() {
 function BrandBand() {
   const { today } = useStore();
   return (
-    <section className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-[#0f1f4b] via-[#16307a] to-[#0f1f4b] p-4 text-white shadow-[var(--shadow-soft)] sm:p-5">
-      <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full border-[10px] border-gold/30" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-deep via-[#f5d77a] to-gold-deep" />
+    <section className="anim-fade-up anim-shimmer relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-brand-deep via-brand to-brand-deep p-4 text-white shadow-[var(--shadow-soft)] sm:p-5">
+      <div className="anim-spin-slow pointer-events-none absolute -right-10 -top-16 size-56 rounded-full border-[10px] border-dashed border-gold/35" />
+      <div className="anim-float pointer-events-none absolute -bottom-20 left-1/3 size-40 rounded-full bg-gold/15 blur-2xl" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-deep via-gold-light to-gold-deep" />
       <div className="relative flex flex-wrap items-center gap-4">
-        <span className="inline-flex size-16 shrink-0 overflow-hidden rounded-2xl bg-white ring-2 ring-gold sm:size-[72px]">
+        <span className="anim-pop inline-flex size-16 shrink-0 overflow-hidden rounded-2xl bg-white ring-2 ring-gold sm:size-[72px]" style={{ "--d": "150ms" } as React.CSSProperties}>
           <img src={LOGO} alt="" className="size-full object-contain" />
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{BRAND.name}</h1>
-          <p className="text-[15px] font-medium text-[#f5d77a]">{BRAND.tamil}</p>
+          <p className="text-[15px] font-medium text-gold-light">{BRAND.tamil}</p>
           <p className="text-sm italic text-white/75">{BRAND.tagline}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -88,7 +92,7 @@ function BrandBand() {
             {fmtDate(today, { weekday: "long", day: "numeric", month: "long" })}
           </span>
           {BRAND.phones.map((p) => (
-            <a key={p} href={`tel:${p}`} className="inline-flex items-center gap-2 rounded-full bg-gold px-3.5 py-2 text-sm font-semibold text-[#0f1f4b] shadow-[0_8px_20px_-10px_rgba(212,166,42,.9)] hover:brightness-105">
+            <a key={p} href={`tel:${p}`} className="inline-flex items-center gap-2 rounded-full bg-gold px-3.5 py-2 text-sm font-semibold text-brand-deep shadow-[0_8px_20px_-10px_rgba(212,166,42,.9)] hover:brightness-105">
               <Phone size={14} /> {p}
             </a>
           ))}
@@ -129,7 +133,7 @@ function DueSoon() {
           const due = s.nextDue!;
           const hot = i === 0;
           return (
-            <div key={l.id} className={clsx("rounded-3xl p-4", hot ? "bg-gradient-to-br from-[#fde68a] to-[#fcd34d] shadow-[0_12px_30px_-14px_rgba(234,179,8,.8)]" : "bg-shell/70 ring-1 ring-line/60")}>
+            <div key={l.id} style={{ "--d": `${500 + i * 90}ms` } as React.CSSProperties} className={clsx("anim-fade-up lift rounded-3xl p-4", hot ? "anim-shimmer relative overflow-hidden bg-gradient-to-br from-gold-light to-gold shadow-[0_12px_30px_-14px_var(--color-gold)]" : "bg-shell/70 ring-1 ring-line/60")}>
               <div className="flex items-start justify-between gap-2">
                 <Link href={`/loans/${l.id}`} className="min-w-0">
                   <p className="truncate text-[17px]">{c.name}</p>
@@ -170,10 +174,10 @@ function NewCustomers() {
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-3 overflow-y-auto pb-1">
-        {list.map((c) => {
+        {list.map((c, i) => {
           const k = kycChecklist(c);
           return (
-            <Link key={c.id} href={`/customers/${c.id}`} className="flex flex-col items-center rounded-3xl bg-white p-4 text-center shadow-[var(--shadow-pill)] ring-1 ring-line/60 transition hover:-translate-y-0.5">
+            <Link key={c.id} href={`/customers/${c.id}`} style={{ "--d": `${550 + i * 80}ms` } as React.CSSProperties} className="anim-pop lift flex flex-col items-center rounded-3xl bg-white p-4 text-center shadow-[var(--shadow-pill)] ring-1 ring-line/60 transition hover:-translate-y-0.5">
               <Avatar name={c.name} photo={c.photo} size={60} />
               <p className="mt-2 line-clamp-1 text-[15px]">{c.name}</p>
               <p className="line-clamp-1 text-xs text-muted">{c.occupation || c.city}</p>
@@ -229,7 +233,10 @@ function Assistant() {
       <div className="pointer-events-none absolute -top-10 left-1/2 size-56 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
       {!answer ? (
         <div className="relative flex flex-1 flex-col items-center justify-center pt-4 text-center">
-          <div className="size-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#fde9a8_16%,#e3b23c_40%,#1f3f99_72%,#0f1f4b_100%)] shadow-[0_30px_60px_-20px_rgba(15,31,75,.65),inset_-10px_-14px_30px_rgba(15,31,75,.5)]" />
+          <div className="relative size-36">
+            <div className="anim-spin-slow absolute -inset-3 rounded-full border-2 border-dashed border-gold/40" />
+            <div className="anim-float size-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,var(--color-gold-light)_16%,var(--color-gold)_40%,var(--color-brand)_72%,var(--color-brand-deep)_100%)] shadow-[0_30px_60px_-20px_var(--color-brand-deep),inset_-10px_-14px_30px_rgba(0,0,0,.25)]" />
+          </div>
           <p className="mt-6 text-2xl leading-snug">
             Vanakkam!
             <br />

@@ -15,6 +15,7 @@
   --color-brand-deep: #0f1f4b;
   --color-gold: #d4a62a;
   --color-gold-deep: #a97c12;
+  --color-gold-light: #e9d394;
   --color-paid: #16c172;
   --color-due: #3b82f6;
   --color-partial: #8b5cf6;
@@ -78,6 +79,75 @@ body {
 }
 @utility glass {
   @apply bg-white/70 backdrop-blur-xl;
+}
+
+/* ---------- Animations (admin can switch off in Settings → Theme) ---------- */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.9); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes bar-grow {
+  from { transform: scaleX(0); opacity: 0.4; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes shimmer {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(4deg); }
+}
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-brand) 45%, transparent), var(--shadow-lift); }
+  50% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-brand) 0%, transparent), var(--shadow-lift); }
+}
+@keyframes dash {
+  to { background-position: 0 12px; }
+}
+@keyframes ping-soft {
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+.anim-fade-up { animation: fade-up 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
+.anim-pop { animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; animation-delay: var(--d, 0ms); }
+.anim-bar { transform-origin: left center; animation: bar-grow 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
+.anim-float { animation: float 6s ease-in-out infinite; }
+.anim-spin-slow { animation: spin-slow 24s linear infinite; }
+.anim-glow { animation: glow 2.4s ease-in-out infinite; }
+.anim-ping { animation: ping-soft 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
+.anim-dash {
+  background-image: repeating-linear-gradient(to bottom, var(--color-brand) 0 6px, transparent 6px 12px);
+  animation: dash 0.8s linear infinite;
+}
+.anim-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shimmer 4.5s ease-in-out infinite;
+}
+.lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -18px rgba(16, 24, 40, 0.35); }
+
+html[data-anim="off"] [class*="anim-"],
+html[data-anim="off"] [class*="anim-"]::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="anim-"],
+  [class*="anim-"]::after {
+    animation: none !important;
+  }
 }
 
 @media print {

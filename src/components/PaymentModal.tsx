@@ -1,14 +1,29 @@
 "use client";
 
-import { CheckCircle2, LocateFixed, MessageCircle, Printer } from "lucide-react";
+import { Banknote, Building2, CheckCircle2, CreditCard, FileText, LocateFixed, MessageCircle, Printer, QrCode, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fmtDate } from "@/lib/dates";
 import { LOAN_TYPES, inr } from "@/lib/finance";
 import { currentPosition, mapsLink } from "@/lib/maps";
 import { useStore } from "@/lib/store";
-import type { Location, Payment, PayMode } from "@/lib/types";
+import type { Location, Payment, PaymentSettings, PayMode } from "@/lib/types";
+import { LOGO } from "@/lib/brand";
+import { upiLink } from "@/lib/upi";
+import { QRCode } from "./QRCode";
 import { Field, Modal } from "./ui";
+
+export const PAY_MODES: { value: PayMode; label: string; icon: typeof Banknote }[] = [
+  { value: "cash", label: "Cash", icon: Banknote },
+  { value: "upi", label: "UPI / QR", icon: QrCode },
+  { value: "bank", label: "Bank", icon: Building2 },
+  { value: "cheque", label: "Cheque", icon: FileText },
+  { value: "card", label: "Card", icon: CreditCard },
+];
+
+export const PAY_LABEL: Record<PayMode, string> = { cash: "Cash", upi: "UPI", bank: "Bank transfer", cheque: "Cheque", card: "Card" };
+
+const REF_LABEL: Partial<Record<PayMode, string>> = { upi: "UPI transaction ID / UTR", bank: "NEFT / IMPS UTR", cheque: "Cheque no & bank", card: "Card approval code" };
 
 export function whatsappLink(phone: string, text: string) {
   const digits = phone.replace(/\D/g, "");
@@ -16,7 +31,7 @@ export function whatsappLink(phone: string, text: string) {
   return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
 }
 
-export function PaymentModal({ loanId, open, onClose }: { loanId?: string; open: boolean; onClose: () => void }) {
+export function PaymentModal({ loanId, open, onClose, initialMode = "cash" }: { loanId?: string; open: boolean; onClose: () => void; initialMode?: PayMode }) {
   const { db, summaries, customer, addPayment, today } = useStore();
   const activeLoans = db.loans.filter((l) => l.status === "active");
   const [selected, setSelected] = useState(loanId ?? "");
@@ -24,6 +39,7 @@ export function PaymentModal({ loanId, open, onClose }: { loanId?: string; open:
   const [date, setDate] = useState(today);
   const [mode, setMode] = useState<PayMode>("cash");
   const [note, setNote] = useState("");
+  const [reference, setReference] = useState("");
   const [by, setBy] = useState("Office");
   const [gps, setGps] = useState<Location | undefined>();
   const [gpsMsg, setGpsMsg] = useState("");
@@ -39,9 +55,11 @@ export function PaymentModal({ loanId, open, onClose }: { loanId?: string; open:
     setDone(null);
     setDate(today);
     setNote("");
+    setReference("");
+    setMode(initialMode);
     setGps(undefined);
     setGpsMsg("");
-  }, [open, loanId, today]);
+  }, [open, loanId, today, initialMode]);
 
   useEffect(() => {
     if (!s) return;
@@ -61,12 +79,12 @@ export function PaymentModal({ loanId, open, onClose }: { loanId?: string; open:
 
   const save = () => {
     if (!loan || !Number(amount)) return;
-    const p = addPayment({ loanId: loan.id, amount: Math.round(Number(amount)), date, mode, note: note || undefined, collectedBy: by || undefined, location: gps });
+    const p = addPayment({ loanId: loan.id, amount: Math.round(Number(amount)), date, mode, reference: reference.trim() || undefined, note: note || undefined, collectedBy: by || undefined, location: gps });
     setDone(p);
   };
 
   if (done && loan && c) {
-    const msg = `Payment received ✅\nReceipt: ${done.receiptNo}\nCustomer: ${c.name}\nLoan: ${loan.code}\nAmount: ${inr(done.amount)} (${done.mode.toUpperCase()})\nDate: ${fmtDate(done.date)}\nThank you!`;
+    const msg = `Payment received ✅\nReceipt: ${done.receiptNo}\nCustomer: ${c.name}\nLoan: ${loan.code}\nAmount: ${inr(done.amount)} (${PAY_LABEL[done.mode]}${done.reference ? ` · Ref ${done.reference}` : ""})\nDate: ${fmtDate(done.date)}\nThank you!`;
     return (
       <Modal open={open} onClose={onClose} title="Payment recorded">
         <div className="flex flex-col items-center py-2 text-center">
@@ -128,19 +146,34 @@ export function PaymentModal({ loanId, open, onClose }: { loanId?: string; open:
           </Field>
         </div>
         <Field label="Payment mode">
-          <div className="grid grid-cols-4 gap-1.5">
-            {(["cash", "upi", "bank", "cheque"] as PayMode[]).map((m) => (
+          <div className="grid grid-cols-5 gap-1.5">
+            {PAY_MODES.map(({ value: m, label, icon: Icon }) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`rounded-xl py-2 text-xs font-medium uppercase ring-1 transition ${mode === m ? "bg-brand text-white ring-brand" : "ring-line hover:bg-shell"}`}
+                className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium ring-1 transition ${mode === m ? "bg-brand text-white ring-brand shadow-[var(--shadow-lift)]" : "ring-line hover:bg-shell"}`}
               >
-                {m}
+                <Icon size={16} />
+                {label}
               </button>
             ))}
           </div>
         </Field>
+        <PayPanel
+          mode={mode}
+          pay={db.settings?.payment ?? {}}
+          amount={Number(amount) || 0}
+          note={loan ? `${loan.code} ${c?.name ?? ""}` : undefined}
+          phone={c?.phone}
+          customerName={c?.name}
+          onClose={onClose}
+        />
+        {REF_LABEL[mode] && (
+          <Field label={REF_LABEL[mode]!}>
+            <input className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Optional, helps reconcile" />
+          </Field>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Collected by">
             <input className="input" value={by} onChange={(e) => setBy(e.target.value)} />
@@ -166,5 +199,88 @@ export function PaymentModal({ loanId, open, onClose }: { loanId?: string; open:
         </button>
       </div>
     </Modal>
+  );
+}
+
+/** Method-specific help: live UPI QR with amount, bank details, or a hint to set them up. */
+function PayPanel({
+  mode,
+  pay,
+  amount,
+  note,
+  phone,
+  customerName,
+  onClose,
+}: {
+  mode: PayMode;
+  pay: PaymentSettings;
+  amount: number;
+  note?: string;
+  phone?: string;
+  customerName?: string;
+  onClose: () => void;
+}) {
+  if (mode === "upi") {
+    const link = upiLink(pay, amount, note);
+    if (!link && !pay.qrImage) return <SetupHint text="Add your UPI ID (or upload your shop QR) to show a scan-to-pay QR here." onClose={onClose} />;
+    const request = `Dear ${customerName ?? "customer"}, please pay ${inr(amount)} by UPI to ${pay.upiId ?? "our UPI"}${pay.payeeName ? ` (${pay.payeeName})` : ""}${note ? ` for ${note.split(" ")[0]}` : ""}. Share the transaction ID after paying. Thank you!`;
+    return (
+      <div className="anim-pop flex flex-col items-center rounded-3xl bg-gradient-to-b from-shell to-white p-4 ring-1 ring-line">
+        <div className="rounded-2xl bg-white p-2 shadow-[var(--shadow-soft)] ring-1 ring-gold/40">
+          {link ? <QRCode value={link} size={196} logo={LOGO} /> : <img src={pay.qrImage} alt="Shop UPI QR" className="size-[196px] object-contain" />}
+        </div>
+        <p className="mt-3 text-2xl font-semibold tracking-tight">{amount ? inr(amount) : "Any amount"}</p>
+        <p className="text-xs text-muted">
+          {pay.payeeName || "Scan with any UPI app"}
+          {pay.upiId ? ` · ${pay.upiId}` : ""}
+        </p>
+        <p className="mt-1 text-[11px] text-muted">GPay · PhonePe · Paytm · BHIM · any bank app</p>
+        {!link && <p className="mt-1 text-[11px] text-amber-700">Shop QR has no amount: customer types {inr(amount)}</p>}
+        {phone && pay.upiId && (
+          <a className="btn-ghost mt-3 py-2 text-xs" href={whatsappLink(phone, request)} target="_blank" rel="noreferrer">
+            <MessageCircle size={14} /> Send payment request on WhatsApp
+          </a>
+        )}
+      </div>
+    );
+  }
+  if (mode === "bank") {
+    if (!pay.accountNo) return <SetupHint text="Add your bank account details to show them here for transfers." onClose={onClose} />;
+    const rows: [string, string | undefined][] = [
+      ["Account name", pay.accountName],
+      ["Account no", pay.accountNo],
+      ["IFSC", pay.ifsc],
+      ["Bank", [pay.bankName, pay.branch].filter(Boolean).join(", ")],
+    ];
+    const text = `Bank details for payment of ${inr(amount)}:\n${rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n")}`;
+    return (
+      <div className="anim-pop rounded-2xl bg-shell p-3 text-sm ring-1 ring-line">
+        {rows
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3 py-0.5">
+              <span className="text-muted">{k}</span>
+              <span className="text-right font-medium">{v}</span>
+            </div>
+          ))}
+        {phone && (
+          <a className="btn-ghost mt-2 w-full py-2 text-xs" href={whatsappLink(phone, text)} target="_blank" rel="noreferrer">
+            <MessageCircle size={14} /> Send bank details on WhatsApp
+          </a>
+        )}
+      </div>
+    );
+  }
+  return null;
+}
+
+function SetupHint({ text, onClose }: { text: string; onClose: () => void }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-amber-400/15 px-3 py-2.5 text-xs text-amber-800">
+      <span className="flex-1">{text}</span>
+      <Link href="/settings#payments" onClick={onClose} className="btn-ghost shrink-0 px-3 py-1.5 text-xs">
+        <Settings size={13} /> Set up
+      </Link>
+    </div>
   );
 }

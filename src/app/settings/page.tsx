@@ -6,9 +6,11 @@ import { Card, Field, PageHeader, confirmDialog } from "@/components/ui";
 import { saveFile } from "@/lib/save";
 import { useStore } from "@/lib/store";
 import type { BusinessSettings, DB } from "@/lib/types";
+import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
+import { ThemeCard } from "@/components/settings/ThemeCard";
 
 export default function SettingsPage() {
-  const { db, importDB, resetDemo, clearAll, today } = useStore();
+  const { db, importDB, resetDemo, clearAll, today, updateSettings } = useStore();
   const [biz, setBiz] = useState<BusinessSettings>(db.settings ?? { name: "", address: "", phone: "" });
   const [msg, setMsg] = useState("");
 
@@ -36,8 +38,10 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Business profile and data backup" />
+      <PageHeader title="Settings" subtitle="Theme colours, payment methods, business profile and backup" />
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+        <ThemeCard />
+        <PaymentSettingsCard />
         <Card className="p-5 sm:p-6">
           <h2 className="mb-4 text-lg font-medium">Business profile</h2>
           <p className="mb-4 text-sm text-muted">Printed on receipts and WhatsApp messages.</p>
@@ -59,7 +63,7 @@ export default function SettingsPage() {
             <button
               className="btn-primary"
               onClick={() => {
-                importDB({ ...db, settings: biz });
+                updateSettings({ name: biz.name, address: biz.address, phone: biz.phone, gstin: biz.gstin });
                 flash("Saved");
               }}
             >

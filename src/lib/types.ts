@@ -3,7 +3,7 @@ export type Frequency = "daily" | "weekly" | "monthly";
 export type InterestMethod = "flat" | "reducing";
 export type KycStatus = "verified" | "pending" | "rejected";
 export type Risk = "low" | "medium" | "high";
-export type PayMode = "cash" | "upi" | "bank" | "cheque";
+export type PayMode = "cash" | "upi" | "bank" | "cheque" | "card";
 export type LoanStatus = "pending" | "active" | "closed";
 export type AssetKind = "gold" | "vehicle" | "property" | "other";
 export type AssetStatus = "pledged" | "released" | "seized" | "auctioned";
@@ -90,7 +90,30 @@ export interface Payment {
   collectedBy?: string;
   /** GPS where the payment was collected (field agent check-in). */
   location?: Location;
+  /** UPI / bank UTR, card approval code or cheque number. */
+  reference?: string;
   createdAt: string;
+}
+
+export interface ThemeSettings {
+  preset: string;
+  brand: string;
+  brandDeep: string;
+  gold: string;
+  canvas: string;
+  animations: boolean;
+}
+
+export interface PaymentSettings {
+  upiId?: string;
+  payeeName?: string;
+  /** Uploaded shop QR (PhonePe / GPay / Paytm business QR) as a data URL. */
+  qrImage?: string;
+  bankName?: string;
+  accountName?: string;
+  accountNo?: string;
+  ifsc?: string;
+  branch?: string;
 }
 
 export interface BusinessSettings {
@@ -98,6 +121,8 @@ export interface BusinessSettings {
   address: string;
   phone: string;
   gstin?: string;
+  theme?: ThemeSettings;
+  payment?: PaymentSettings;
 }
 
 export interface DB {

@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { applyTheme } from "@/lib/theme";
 import { fmtDate, diffDays } from "@/lib/dates";
 import { inr } from "@/lib/finance";
 import { useStore } from "@/lib/store";
@@ -46,8 +47,12 @@ function Logo() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { ready } = useStore();
+  const { ready, db } = useStore();
   const [searchOpen, setSearchOpen] = useState(false);
+  const theme = db.settings?.theme;
+  useEffect(() => {
+    if (ready) applyTheme(theme);
+  }, [ready, theme]);
   const [bellOpen, setBellOpen] = useState(false);
 
   return (
@@ -135,7 +140,12 @@ function TopBar({ path, onSearch, onBell }: { path: string; onSearch: () => void
         </Link>
         <button onClick={onBell} className="icon-btn relative" aria-label="Notifications">
           <Bell size={18} strokeWidth={1.8} />
-          {alerts > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-overdue ring-2 ring-white" />}
+          {alerts > 0 && (
+            <>
+              <span className="anim-ping absolute right-2.5 top-2.5 size-2 rounded-full bg-overdue" />
+              <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-overdue ring-2 ring-white" />
+            </>
+          )}
         </button>
       </div>
     </header>

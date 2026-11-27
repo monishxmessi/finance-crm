@@ -125,7 +125,7 @@ export function EmiCalendar() {
                   <div
                     className={clsx(
                       "rounded-2xl py-1.5 text-center text-sm leading-tight",
-                      isToday ? "bg-gradient-to-b from-brand to-brand-deep text-white shadow-[var(--shadow-lift)]" : sunday ? "bg-[#e6e8ee] text-ink/80" : "bg-shell text-ink/80 ring-1 ring-line/60",
+                      isToday ? "anim-glow bg-gradient-to-b from-brand to-brand-deep text-white shadow-[var(--shadow-lift)]" : sunday ? "bg-[#e6e8ee] text-ink/80" : "bg-shell text-ink/80 ring-1 ring-line/60",
                     )}
                   >
                     <div className="text-[13px]">{dt.toLocaleDateString("en-IN", { weekday: "short" })}</div>
@@ -139,8 +139,12 @@ export function EmiCalendar() {
           {/* rows */}
           <div className="max-h-[420px] space-y-2 overflow-y-auto">
             {rows.length === 0 && <p className="py-16 text-center text-sm text-muted">No active loans for this filter</p>}
-            {rows.map(({ loan, c, s, bars }) => (
-              <div key={loan.id} className="relative grid h-[76px]" style={{ gridTemplateColumns: `var(--name) repeat(${DAYS}, ${COL}px)` }}>
+            {rows.map(({ loan, c, s, bars }, ri) => (
+              <div
+                key={loan.id}
+                className="anim-fade-up relative grid h-[76px]"
+                style={{ gridTemplateColumns: `var(--name) repeat(${DAYS}, ${COL}px)`, "--d": `${ri * 70}ms` } as React.CSSProperties}
+              >
                 <Link
                   href={`/loans/${loan.id}`}
                   className="sticky left-0 z-20 mr-2 flex items-center gap-3 rounded-2xl bg-white px-2.5 sm:px-3 shadow-[var(--shadow-pill)] ring-1 ring-line/50 transition hover:ring-brand/30"
@@ -165,7 +169,7 @@ export function EmiCalendar() {
                 ))}
                 {todayIdx >= 0 && (
                   <div
-                    className="pointer-events-none z-10 mx-auto w-0 border-l-2 border-dashed border-brand"
+                    className="anim-dash pointer-events-none z-10 mx-auto w-0.5 rounded-full"
                     style={{ gridColumn: todayIdx + 2, gridRow: 1, marginTop: -8, marginBottom: -8 }}
                   />
                 )}
@@ -178,8 +182,8 @@ export function EmiCalendar() {
                       href={`/loans/${loan.id}`}
                       key={b.from}
                       title={`${cfg.label} · ${inr(b.amount)}`}
-                      className={clsx("z-10 m-1 flex items-center gap-2 overflow-hidden rounded-2xl px-2 transition hover:-translate-y-0.5", cfg.cls)}
-                      style={{ gridColumn: `${b.from + 2} / span ${b.len}`, gridRow: 1 }}
+                      className={clsx("anim-bar z-10 m-1 flex items-center gap-2 overflow-hidden rounded-2xl px-2 transition hover:-translate-y-0.5 hover:shadow-lg", cfg.cls)}
+                      style={{ gridColumn: `${b.from + 2} / span ${b.len}`, gridRow: 1, "--d": `${250 + ri * 70 + b.from * 30}ms` } as React.CSSProperties}
                     >
                       <span className={clsx("inline-flex size-9 shrink-0 items-center justify-center rounded-full", b.status === "upcoming" ? "bg-brand/10" : "bg-white/20 ring-1 ring-white/40")}>
                         <Icon size={16} />

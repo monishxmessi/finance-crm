@@ -42,7 +42,7 @@ export default function ReportsPage() {
       return { b, count: ls.length, outstanding: ls.reduce((s, l) => s + summaries[l.id].outstanding, 0) };
     });
 
-    const modes = (["cash", "upi", "bank", "cheque"] as PayMode[]).map((m) => ({ m, amount: pays.filter((p) => p.mode === m).reduce((s, p) => s + p.amount, 0) }));
+    const modes = (["cash", "upi", "bank", "cheque", "card"] as PayMode[]).map((m) => ({ m, amount: pays.filter((p) => p.mode === m).reduce((s, p) => s + p.amount, 0) }));
 
     const monthStart = today.slice(0, 8) + "01";
     const months = Array.from({ length: 6 }, (_, i) => {
@@ -170,7 +170,7 @@ export default function ReportsPage() {
             </tbody>
           </table>
           <h3 className="mb-2 mt-5 text-sm font-medium">Collections by mode</h3>
-          <div className="grid grid-cols-4 gap-2 text-center text-xs">
+          <div className="grid grid-cols-3 gap-2 text-center text-xs sm:grid-cols-5">
             {r.modes.map((m) => (
               <div key={m.m} className="rounded-2xl bg-shell px-2 py-2.5">
                 <p className="uppercase text-muted">{m.m}</p>

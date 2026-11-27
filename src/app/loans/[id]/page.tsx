@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { BellRing, CheckCircle2, ExternalLink, HandCoins, Lock, MapPin, Trash2 } from "lucide-react";
+import { BellRing, CheckCircle2, ExternalLink, HandCoins, Lock, MapPin, QrCode, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,7 +18,7 @@ export default function LoanDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { db, summaries, customer, updateLoan, deleteLoan, deletePayment, today } = useStore();
-  const [pay, setPay] = useState(false);
+  const [pay, setPay] = useState<false | "cash" | "upi">(false);
   const [tab, setTab] = useState<"schedule" | "payments">("schedule");
 
   const loan = db.loans.find((l) => l.id === id);
@@ -64,7 +64,10 @@ export default function LoanDetail() {
                 <a className="btn-ghost" href={whatsappLink(c.phone, reminder)} target="_blank" rel="noreferrer">
                   <BellRing size={16} /> Send reminder
                 </a>
-                <button className="btn-primary" onClick={() => setPay(true)}>
+                <button className="btn-ghost" onClick={() => setPay("upi")}>
+                  <QrCode size={16} /> Pay by QR
+                </button>
+                <button className="btn-primary" onClick={() => setPay("cash")}>
                   <HandCoins size={16} /> Collect payment
                 </button>
               </>
@@ -145,6 +148,7 @@ export default function LoanDetail() {
                     <span className="block font-medium">{inr(p.amount)}</span>
                     <span className="text-xs text-muted">
                       {p.receiptNo} · {fmtDate(p.date)} · {p.mode.toUpperCase()}
+                      {p.reference ? ` · ${p.reference}` : ""}
                       {p.collectedBy ? ` · ${p.collectedBy}` : ""}
                     </span>
                   </Link>
@@ -259,7 +263,7 @@ export default function LoanDetail() {
         </div>
       </div>
 
-      <PaymentModal loanId={loan.id} open={pay} onClose={() => setPay(false)} />
+      <PaymentModal loanId={loan.id} open={!!pay} initialMode={pay || "cash"} onClose={() => setPay(false)} />
     </div>
   );
 }
