@@ -102,6 +102,24 @@ export interface ThemeSettings {
   gold: string;
   canvas: string;
   animations: boolean;
+  /** Light, dark, or follow the device. */
+  mode?: "light" | "dark" | "system";
+}
+
+export type Role = "admin" | "manager" | "agent";
+
+export interface User {
+  id: string;
+  name: string;
+  username: string;
+  role: Role;
+  /** SHA-256 of salt + password (device-local login; real auth comes with the cloud backend). */
+  passHash: string;
+  salt: string;
+  phone?: string;
+  active: boolean;
+  createdAt: string;
+  lastLogin?: string;
 }
 
 export interface PaymentSettings {
@@ -127,6 +145,7 @@ export interface BusinessSettings {
 
 export interface DB {
   settings?: BusinessSettings;
+  users?: User[];
   customers: Customer[];
   loans: Loan[];
   payments: Payment[];

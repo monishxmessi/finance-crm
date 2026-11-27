@@ -61,7 +61,7 @@ export function EmiCalendar() {
   const title = parseISO(center).toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric" });
 
   return (
-    <section className="card relative overflow-hidden p-4 sm:p-6">
+    <section className="card spot relative overflow-hidden p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-3xl font-medium tracking-tight sm:text-[42px]">EMI Calendar</h2>
         <div className="flex flex-wrap items-center gap-2">

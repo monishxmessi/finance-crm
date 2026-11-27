@@ -16,6 +16,8 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CountUp } from "@/components/CountUp";
+import { Sparkles } from "@/components/Effects";
+import { ROLE_LABEL } from "@/lib/auth";
 import { EmiCalendar } from "@/components/EmiCalendar";
 import { PaymentModal } from "@/components/PaymentModal";
 import { Avatar, Stat } from "@/components/ui";
@@ -72,11 +74,12 @@ export default function Dashboard() {
 }
 
 function BrandBand() {
-  const { today } = useStore();
+  const { today, me } = useStore();
   return (
     <section className="anim-fade-up anim-shimmer relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-brand-deep via-brand to-brand-deep p-4 text-white shadow-[var(--shadow-soft)] sm:p-5">
       <div className="anim-spin-slow pointer-events-none absolute -right-10 -top-16 size-56 rounded-full border-[10px] border-dashed border-gold/35" />
       <div className="anim-float pointer-events-none absolute -bottom-20 left-1/3 size-40 rounded-full bg-gold/15 blur-2xl" />
+      <Sparkles count={9} seed={7} />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-deep via-gold-light to-gold-deep" />
       <div className="relative flex flex-wrap items-center gap-4">
         <span className="anim-pop inline-flex size-16 shrink-0 overflow-hidden rounded-2xl bg-white ring-2 ring-gold sm:size-[72px]" style={{ "--d": "150ms" } as React.CSSProperties}>
@@ -84,15 +87,20 @@ function BrandBand() {
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{BRAND.name}</h1>
-          <p className="text-[15px] font-medium text-gold-light">{BRAND.tamil}</p>
+          <p className="anim-gradient-text text-[15px] font-bold">{BRAND.tamil}</p>
           <p className="text-sm italic text-white/75">{BRAND.tagline}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {me && (
+            <span className="hidden rounded-full bg-white/10 px-3 py-2 text-sm text-white/85 ring-1 ring-white/15 lg:inline">
+              {me.name} · {ROLE_LABEL[me.role]}
+            </span>
+          )}
           <span className="hidden rounded-full bg-white/10 px-3 py-2 text-sm text-white/85 ring-1 ring-white/15 md:inline">
             {fmtDate(today, { weekday: "long", day: "numeric", month: "long" })}
           </span>
           {BRAND.phones.map((p) => (
-            <a key={p} href={`tel:${p}`} className="inline-flex items-center gap-2 rounded-full bg-gold px-3.5 py-2 text-sm font-semibold text-brand-deep shadow-[0_8px_20px_-10px_rgba(212,166,42,.9)] hover:brightness-105">
+            <a key={p} href={`tel:${p}`} className="inline-flex items-center gap-2 rounded-full bg-gold px-3.5 py-2 text-sm font-semibold text-on-gold shadow-[0_8px_20px_-10px_rgba(212,166,42,.9)] hover:brightness-105">
               <Phone size={14} /> {p}
             </a>
           ))}
@@ -121,7 +129,7 @@ function DueSoon() {
   };
 
   return (
-    <section className="card flex max-h-[560px] flex-col p-5">
+    <section className="card spot flex max-h-[560px] flex-col p-5">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-2xl font-medium">Upcoming Dues</h3>
         <Link href="/collections" className="btn-ghost py-2">
@@ -166,7 +174,7 @@ function NewCustomers() {
   const { db } = useStore();
   const list = db.customers.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
   return (
-    <section className="card flex max-h-[560px] flex-col p-5">
+    <section className="card spot flex max-h-[560px] flex-col p-5">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-2xl font-medium">New Customers</h3>
         <Link href="/customers" className="btn-ghost py-2">
@@ -193,7 +201,7 @@ function NewCustomers() {
 }
 
 function Assistant() {
-  const { db, summaries, customer, today } = useStore();
+  const { db, summaries, customer, today, me } = useStore();
   const [q, setQ] = useState("");
   const [answer, setAnswer] = useState<{ q: string; lines: { text: string; href?: string }[] } | null>(null);
 
@@ -238,7 +246,7 @@ function Assistant() {
             <div className="anim-float size-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,var(--color-gold-light)_16%,var(--color-gold)_40%,var(--color-brand)_72%,var(--color-brand-deep)_100%)] shadow-[0_30px_60px_-20px_var(--color-brand-deep),inset_-10px_-14px_30px_rgba(0,0,0,.25)]" />
           </div>
           <p className="mt-6 text-2xl leading-snug">
-            Vanakkam!
+            Vanakkam, {me?.name.split(" ")[0]}!
             <br />
             What can I help with today?
           </p>

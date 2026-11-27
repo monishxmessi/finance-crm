@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Building2, CheckCircle2, CreditCard, FileText, LocateFixed, MessageCircle, Printer, QrCode, Settings } from "lucide-react";
+import { Banknote, Building2, CreditCard, FileText, LocateFixed, MessageCircle, Printer, QrCode, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fmtDate } from "@/lib/dates";
@@ -11,6 +11,8 @@ import type { Location, Payment, PaymentSettings, PayMode } from "@/lib/types";
 import { LOGO } from "@/lib/brand";
 import { upiLink } from "@/lib/upi";
 import { QRCode } from "./QRCode";
+import { celebrate } from "./Effects";
+import { CountUp } from "./CountUp";
 import { Field, Modal } from "./ui";
 
 export const PAY_MODES: { value: PayMode; label: string; icon: typeof Banknote }[] = [
@@ -32,7 +34,7 @@ export function whatsappLink(phone: string, text: string) {
 }
 
 export function PaymentModal({ loanId, open, onClose, initialMode = "cash" }: { loanId?: string; open: boolean; onClose: () => void; initialMode?: PayMode }) {
-  const { db, summaries, customer, addPayment, today } = useStore();
+  const { db, summaries, customer, addPayment, today, me } = useStore();
   const activeLoans = db.loans.filter((l) => l.status === "active");
   const [selected, setSelected] = useState(loanId ?? "");
   const [amount, setAmount] = useState("");
@@ -56,10 +58,11 @@ export function PaymentModal({ loanId, open, onClose, initialMode = "cash" }: { 
     setDate(today);
     setNote("");
     setReference("");
+    setBy(me?.name ?? "Office");
     setMode(initialMode);
     setGps(undefined);
     setGpsMsg("");
-  }, [open, loanId, today, initialMode]);
+  }, [open, loanId, today, initialMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!s) return;
@@ -81,6 +84,7 @@ export function PaymentModal({ loanId, open, onClose, initialMode = "cash" }: { 
     if (!loan || !Number(amount)) return;
     const p = addPayment({ loanId: loan.id, amount: Math.round(Number(amount)), date, mode, reference: reference.trim() || undefined, note: note || undefined, collectedBy: by || undefined, location: gps });
     setDone(p);
+    celebrate();
   };
 
   if (done && loan && c) {
@@ -88,8 +92,14 @@ export function PaymentModal({ loanId, open, onClose, initialMode = "cash" }: { 
     return (
       <Modal open={open} onClose={onClose} title="Payment recorded">
         <div className="flex flex-col items-center py-2 text-center">
-          <CheckCircle2 size={52} className="text-paid" />
-          <p className="mt-3 text-3xl font-semibold">{inr(done.amount)}</p>
+          <svg viewBox="0 0 52 52" className="anim-pop size-16 text-paid" aria-hidden>
+            <circle cx="26" cy="26" r="24" fill="currentColor" opacity="0.14" />
+            <circle cx="26" cy="26" r="18" fill="currentColor" />
+            <path d="M17 27l6 6 12-13" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="anim-draw" />
+          </svg>
+          <p className="mt-3 text-3xl font-semibold">
+            <CountUp value={done.amount} format={(n) => inr(n)} duration={900} />
+          </p>
           <p className="text-sm text-muted">
             {done.receiptNo} · {c.name} · {loan.code}
           </p>

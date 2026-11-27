@@ -12,12 +12,14 @@ import { fmtDate } from "@/lib/dates";
 import { FREQ_LABEL, LOAN_TYPES, inr, overdueBucket } from "@/lib/finance";
 import { mapsLink } from "@/lib/maps";
 import { useStore } from "@/lib/store";
+import { can } from "@/lib/auth";
 import type { AssetStatus } from "@/lib/types";
 
 export default function LoanDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { db, summaries, customer, updateLoan, deleteLoan, deletePayment, today } = useStore();
+  const { db, summaries, customer, updateLoan, deleteLoan, deletePayment, today, me } = useStore();
+  const role = me?.role;
   const [pay, setPay] = useState<false | "cash" | "upi">(false);
   const [tab, setTab] = useState<"schedule" | "payments">("schedule");
 
@@ -54,7 +56,7 @@ export default function LoanDetail() {
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
-            {loan.status === "pending" && (
+            {loan.status === "pending" && can(role, "approveLoan") && (
               <button className="btn-primary" onClick={() => updateLoan(loan.id, { status: "active", startDate: today })}>
                 <CheckCircle2 size={16} /> Approve & disburse
               </button>
@@ -157,13 +159,13 @@ export default function LoanDetail() {
                       <MapPin size={15} />
                     </a>
                   )}
-                  <button
+                  {can(role, "delete") && <button
                     className="text-muted hover:text-overdue"
                     aria-label="Delete payment"
                     onClick={async () => (await confirmDialog(`Delete payment ${p.receiptNo} of ${inr(p.amount)}?`, { ok: "Delete" })) && deletePayment(p.id)}
                   >
                     <Trash2 size={15} />
-                  </button>
+                  </button>}
                 </div>
               ))}
             </div>
@@ -248,7 +250,7 @@ export default function LoanDetail() {
                 Reopen loan
               </button>
             )}
-            <button
+            {can(role, "delete") && <button
               className="btn-danger w-full"
               onClick={async () => {
                 if (await confirmDialog(`Delete ${loan.code} and its ${payments.length} payments?`, { ok: "Delete" })) {
@@ -258,7 +260,7 @@ export default function LoanDetail() {
               }}
             >
               <Trash2 size={15} /> Delete loan
-            </button>
+            </button>}
           </Card>
         </div>
       </div>

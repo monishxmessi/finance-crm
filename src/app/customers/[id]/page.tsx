@@ -13,11 +13,12 @@ import { LOAN_TYPES, inr } from "@/lib/finance";
 import { kycChecklist } from "@/lib/kyc";
 import { directionsLink, embedSrc, fmtCoords, mapsLink } from "@/lib/maps";
 import { useStore } from "@/lib/store";
+import { can } from "@/lib/auth";
 
 export default function CustomerDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { customer, loansOf, summaries, db, deleteCustomer } = useStore();
+  const { customer, loansOf, summaries, db, deleteCustomer, me } = useStore();
   const [copied, setCopied] = useState(false);
   const c = customer(id);
   if (!c) return <p className="p-10 text-center text-muted">Customer not found</p>;
@@ -79,9 +80,11 @@ export default function CustomerDetail() {
             <Link href={`/customers/${c.id}/edit`} className="btn-ghost">
               <Pencil size={15} /> Edit
             </Link>
-            <Link href={`/loans/new?customer=${c.id}`} className="btn-primary">
-              <Plus size={16} /> New Loan
-            </Link>
+            {can(me?.role, "createLoan") && (
+              <Link href={`/loans/new?customer=${c.id}`} className="btn-primary">
+                <Plus size={16} /> New Loan
+              </Link>
+            )}
           </div>
         </div>
         <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -242,9 +245,11 @@ export default function CustomerDetail() {
             </Card>
           )}
 
-          <button onClick={remove} className="btn-danger w-full">
-            <Trash2 size={15} /> Delete customer
-          </button>
+          {can(me?.role, "delete") && (
+            <button onClick={remove} className="btn-danger w-full">
+              <Trash2 size={15} /> Delete customer
+            </button>
+          )}
         </div>
       </div>
     </div>

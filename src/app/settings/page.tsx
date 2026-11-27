@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import type { BusinessSettings, DB } from "@/lib/types";
 import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
 import { ThemeCard } from "@/components/settings/ThemeCard";
+import { UsersCard } from "@/components/settings/UsersCard";
 
 export default function SettingsPage() {
   const { db, importDB, resetDemo, clearAll, today, updateSettings } = useStore();
@@ -38,9 +39,10 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Theme colours, payment methods, business profile and backup" />
+      <PageHeader title="Settings" subtitle="Theme & dark mode, users, payment methods, business profile and backup" />
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
         <ThemeCard />
+        <UsersCard />
         <PaymentSettingsCard />
         <Card className="p-5 sm:p-6">
           <h2 className="mb-4 text-lg font-medium">Business profile</h2>

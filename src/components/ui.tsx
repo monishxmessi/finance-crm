@@ -51,7 +51,8 @@ const GRADIENTS = [
 
 export function Avatar({ name, photo, size = 44, className }: { name: string; photo?: string; size?: number; className?: string }) {
   const initials = name
-    .split(" ")
+    .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w))
     .map((w) => w[0])
     .slice(0, 2)
     .join("")
@@ -69,7 +70,7 @@ export function Avatar({ name, photo, size = 44, className }: { name: string; ph
 
 export function Stat({ label, value, hint, icon, tone = "blue", delay }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; tone?: Tone; delay?: number }) {
   return (
-    <div className={clsx("card lift flex items-start gap-3 p-4", delay !== undefined && "anim-fade-up")} style={delay !== undefined ? ({ "--d": `${delay}ms` } as React.CSSProperties) : undefined}>
+    <div className={clsx("card spot tilt flex items-start gap-3 p-4", delay !== undefined && "anim-fade-up")} style={delay !== undefined ? ({ "--d": `${delay}ms` } as React.CSSProperties) : undefined}>
       {icon && <span className={clsx("inline-flex size-10 shrink-0 items-center justify-center rounded-2xl", TONES[tone])}>{icon}</span>}
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted">{label}</p>
@@ -89,9 +90,9 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/30 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+    <div className="anim-backdrop fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div
-        className={clsx("card max-h-[92vh] w-full overflow-y-auto rounded-b-none p-6 sm:rounded-b-[var(--radius-card)]", wide ? "max-w-2xl" : "max-w-md")}
+        className={clsx("card anim-modal max-h-[92vh] w-full overflow-y-auto rounded-b-none p-6 sm:rounded-b-[var(--radius-card)]", wide ? "max-w-2xl" : "max-w-md")}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

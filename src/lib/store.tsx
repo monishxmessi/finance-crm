@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { todayISO } from "./dates";
 import { summarize, type LoanSummary } from "./finance";
 import { seedDB } from "./seed";
-import type { BusinessSettings, Customer, DB, Loan, Payment } from "./types";
+import { demoUsers, hashPassword, randomSalt, verify } from "./auth";
+import type { BusinessSettings, Customer, DB, Loan, Payment, Role, User } from "./types";
 
 /**
  * Local-first data store (saved in this browser's localStorage).
@@ -13,6 +14,9 @@ import type { BusinessSettings, Customer, DB, Loan, Payment } from "./types";
  */
 
 const KEY = "sri-mithran-finance:v2";
+const SESSION = "sri-mithran-finance:session";
+
+export type NewUser = { name: string; username: string; role: Role; password: string; phone?: string };
 
 type NewCustomer = Omit<Customer, "id" | "code" | "createdAt">;
 type NewLoan = Omit<Loan, "id" | "code" | "createdAt">;
@@ -37,6 +41,14 @@ interface Store {
   resetDemo: () => void;
   clearAll: () => void;
   importDB: (db: DB) => void;
+  /** Logged-in user (undefined = show login portal). */
+  me?: User;
+  login: (username: string, password: string) => Promise<string | null>;
+  logout: () => void;
+  addUser: (u: NewUser) => Promise<string | null>;
+  updateUser: (id: string, patch: Partial<Pick<User, "name" | "role" | "active" | "phone">>) => void;
+  setPassword: (id: string, password: string) => Promise<void>;
+  deleteUser: (id: string) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -47,6 +59,7 @@ const empty: DB = { customers: [], loans: [], payments: [], seq: { customer: 100
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<DB>(empty);
   const [ready, setReady] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const today = todayISO();
   const ref = useRef<DB>(db);
 
@@ -66,9 +79,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       /* storage blocked or corrupt */
     }
     const initial = loaded ?? seedDB();
-    ref.current = initial;
-    setDb(initial);
-    setReady(true);
+    let session: string | null = null;
+    try {
+      session = sessionStorage.getItem(SESSION) ?? localStorage.getItem(SESSION);
+    } catch {
+      /* ignore */
+    }
+    (async () => {
+      // first run (or data from before logins existed): create the demo accounts
+      if (!initial.users?.length) initial.users = await demoUsers();
+      ref.current = initial;
+      setDb(initial);
+      if (session && initial.users.some((u) => u.id === session && u.active)) setSessionId(session);
+      setReady(true);
+    })();
   }, []);
 
   useEffect(() => {
@@ -155,9 +179,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     deletePayment,
     updateSettings: (patch: Partial<BusinessSettings>) =>
       commit((d) => ({ ...d, settings: { ...(d.settings ?? { name: "", address: "", phone: "" }), ...patch } })),
-    resetDemo: () => commit((d) => ({ ...seedDB(), settings: d.settings ? { ...seedDB().settings!, theme: d.settings.theme, payment: d.settings.payment } : seedDB().settings })),
-    clearAll: () => commit(() => empty),
-    importDB: (next: DB) => commit(() => next),
+    me: sessionId ? db.users?.find((u) => u.id === sessionId && u.active) : undefined,
+    login: async (username, password) => {
+      const u = ref.current.users?.find((x) => x.username.toLowerCase() === username.trim().toLowerCase());
+      if (!u || !(await verify(u, password))) return "Wrong username or password";
+      if (!u.active) return "This account is disabled. Ask the admin.";
+      try {
+        sessionStorage.setItem(SESSION, u.id);
+        localStorage.setItem(SESSION, u.id);
+      } catch {
+        /* ignore */
+      }
+      commit((d) => ({ ...d, users: d.users?.map((x) => (x.id === u.id ? { ...x, lastLogin: new Date().toISOString() } : x)) }));
+      setSessionId(u.id);
+      return null;
+    },
+    logout: () => {
+      try {
+        sessionStorage.removeItem(SESSION);
+        localStorage.removeItem(SESSION);
+      } catch {
+        /* ignore */
+      }
+      setSessionId(null);
+    },
+    addUser: async ({ password, ...u }) => {
+      const uname = u.username.trim().toLowerCase();
+      if (!/^[a-z0-9._-]{3,30}$/.test(uname)) return "Username: 3–30 letters, numbers, dot, dash";
+      if (ref.current.users?.some((x) => x.username === uname)) return "That username is taken";
+      if (password.length < 6) return "Password must be at least 6 characters";
+      const salt = randomSalt();
+      const user: User = { ...u, username: uname, id: uid(), salt, passHash: await hashPassword(password, salt), active: true, createdAt: todayISO() };
+      commit((d) => ({ ...d, users: [...(d.users ?? []), user] }));
+      return null;
+    },
+    updateUser: (id, patch) => commit((d) => ({ ...d, users: d.users?.map((u) => (u.id === id ? { ...u, ...patch } : u)) })),
+    setPassword: async (id, password) => {
+      const salt = randomSalt();
+      const passHash = await hashPassword(password, salt);
+      commit((d) => ({ ...d, users: d.users?.map((u) => (u.id === id ? { ...u, salt, passHash } : u)) }));
+    },
+    deleteUser: (id) => commit((d) => ({ ...d, users: d.users?.filter((u) => u.id !== id) })),
+    resetDemo: () => commit((d) => ({ ...seedDB(), settings: d.settings ? { ...seedDB().settings!, theme: d.settings.theme, payment: d.settings.payment } : seedDB().settings, users: d.users })),
+    clearAll: () => commit((d) => ({ ...empty, settings: d.settings, users: d.users })),
+    importDB: (next: DB) => commit((d) => (next.users?.length ? next : { ...next, users: d.users })),
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

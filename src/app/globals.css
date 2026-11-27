@@ -52,7 +52,7 @@ body {
   @apply inline-flex size-11 items-center justify-center rounded-full bg-surface text-ink shadow-[var(--shadow-pill)] transition hover:-translate-y-px hover:shadow-md;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition disabled:opacity-50;
+  @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-4 py-2.5 text-sm font-medium transition active:scale-[0.97] disabled:opacity-50;
 }
 @utility btn-primary {
   @apply btn bg-gradient-to-b from-brand to-brand-deep text-white shadow-[var(--shadow-lift)] hover:brightness-110;
@@ -139,6 +139,96 @@ body {
 .lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
 .lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -18px rgba(16, 24, 40, 0.35); }
 
+/* ---------- More motion ---------- */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(6vw, -4vh) scale(1.12); }
+  66% { transform: translate(-5vw, 5vh) scale(0.92); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(90deg); }
+}
+@keyframes ripple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@keyframes confetti {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--cx), var(--cy), 0) rotate(var(--cr)); opacity: 0; }
+}
+@keyframes rise {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(-110vh) scale(1.1) rotate(25deg); opacity: 0; }
+}
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg) scale(1.1); }
+  75% { transform: rotate(10deg) scale(1.1); }
+}
+@keyframes gradient-pan { to { background-position: 200% 50%; } }
+
+.anim-page { animation: page-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.anim-backdrop { animation: backdrop-in 0.25s ease-out backwards; }
+.anim-modal { animation: modal-in 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+.anim-drift { animation: drift 22s ease-in-out infinite; }
+.anim-twinkle { animation: twinkle 3.2s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+.anim-rise { animation: rise var(--t, 12s) linear infinite; animation-delay: var(--d, 0ms); }
+.anim-shake { animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.anim-draw { stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw 0.6s 0.15s ease-out forwards; }
+.anim-gradient-text {
+  background: linear-gradient(90deg, var(--color-gold-deep), var(--color-gold-light), var(--color-gold), var(--color-gold-light), var(--color-gold-deep));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 4s linear infinite;
+}
+html[data-anim="off"] .anim-draw { stroke-dashoffset: 0; }
+.anim-wiggle:hover svg { animation: wiggle 0.5s ease-in-out; }
+
+/* cursor spotlight on cards (position set by Effects) */
+html[data-anim="on"] .spot {
+  background-image: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), color-mix(in oklab, var(--color-brand) 9%, transparent), transparent 60%);
+}
+/* 3D tilt (angles set by Effects) */
+html[data-anim="on"] .tilt {
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+  transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+  will-change: transform;
+}
+html[data-anim="on"] .tilt:hover { box-shadow: 0 22px 40px -20px rgba(16, 24, 40, 0.4); }
+.ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0.25;
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple 0.6s ease-out forwards;
+}
+.confetti-bit {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  border-radius: 2px;
+  animation: confetti var(--ct, 1.6s) cubic-bezier(0.15, 0.6, 0.35, 1) forwards;
+}
+
 html[data-anim="off"] [class*="anim-"],
 html[data-anim="off"] [class*="anim-"]::after {
   animation: none !important;
@@ -158,3 +248,36 @@ html[data-anim="off"] [class*="anim-"]::after {
     background: white;
   }
 }
+
+/* ---------- Dark mode: map hard-coded light utilities onto the surface tokens ---------- */
+html[data-mode="dark"] .bg-white { background-color: var(--color-surface); }
+html[data-mode="dark"] .bg-white\/90,
+html[data-mode="dark"] .bg-white\/80 { background-color: color-mix(in oklab, var(--color-surface) 90%, transparent); }
+html[data-mode="dark"] .bg-white\/70,
+html[data-mode="dark"] .bg-white\/60,
+html[data-mode="dark"] .glass { background-color: color-mix(in oklab, var(--color-surface) 70%, transparent); }
+html[data-mode="dark"] .ring-white { --tw-ring-color: var(--color-surface); }
+html[data-mode="dark"] .bg-ink { background-color: #e9edf5; }
+html[data-mode="dark"] .bg-ink.text-white,
+html[data-mode="dark"] .bg-ink .text-white { color: #0b1020; }
+html[data-mode="dark"] .hatch {
+  background-color: color-mix(in oklab, var(--color-shell) 90%, white);
+  background-image: repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.12) 0 2px, transparent 2px 9px);
+}
+html[data-mode="dark"] .bg-\[\#e6e8ee\] { background-color: color-mix(in oklab, var(--color-shell) 82%, white); }
+html[data-mode="dark"] .text-\[\#0f9a5a\] { color: #4ade80; }
+html[data-mode="dark"] .text-\[\#d02b2b\] { color: #f87171; }
+html[data-mode="dark"] .text-\[\#6d3fe0\] { color: #b39bff; }
+html[data-mode="dark"] .text-amber-700,
+html[data-mode="dark"] .text-amber-800 { color: #fbbf24; }
+html[data-mode="dark"] .text-slate-600 { color: #cbd5e1; }
+html[data-mode="dark"] .bg-slate-300 { background-color: #475569; }
+html[data-mode="dark"] .pill-active { background-image: linear-gradient(to bottom, var(--color-surface), color-mix(in oklab, var(--color-brand) 22%, var(--color-surface))); }
+html[data-mode="dark"] .from-shell { --tw-gradient-from: var(--color-shell); }
+html[data-mode="dark"] .to-white { --tw-gradient-to: var(--color-surface); }
+html[data-mode="dark"] .card-qr,
+html[data-mode="dark"] .keep-light { background-color: #fff; color: #0b1020; }
+html[data-mode="dark"] ::placeholder { color: #6b7488; }
+html[data-mode="dark"] .text-brand-deep { color: color-mix(in oklab, var(--color-brand) 55%, white); }
+html[data-mode="dark"] .text-ink\/80 { color: color-mix(in oklab, var(--color-ink) 80%, transparent); }
+.text-on-gold { color: #14213d; }

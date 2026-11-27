@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, Palette, Phone, RotateCcw, Sparkles } from "lucide-react";
+import { Check, Monitor, Moon, Palette, Phone, RotateCcw, Sparkles, Sun } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { DEFAULT_THEME, THEME_PRESETS, mix } from "@/lib/theme";
 import type { ThemeSettings } from "@/lib/types";
@@ -11,7 +11,7 @@ const PICKERS: { key: "brand" | "brandDeep" | "gold" | "canvas"; label: string; 
   { key: "brand", label: "Main colour", hint: "Buttons, today, active tabs" },
   { key: "brandDeep", label: "Dark colour", hint: "Banner, headings" },
   { key: "gold", label: "Accent", hint: "Highlights, call buttons" },
-  { key: "canvas", label: "Background", hint: "Page background" },
+  { key: "canvas", label: "Background", hint: "Page background (light mode)" },
 ];
 
 /** Admin-editable theme: presets, custom colours, live preview, animation switch. Changes apply instantly. */
@@ -43,8 +43,7 @@ export function ThemeCard() {
                 <button
                   key={p.preset}
                   onClick={() => set({ preset: p.preset, brand: p.brand, brandDeep: p.brandDeep, gold: p.gold, canvas: p.canvas })}
-                  className={clsx("group rounded-2xl p-2 text-left ring-1 transition hover:-translate-y-0.5", on ? "ring-2 ring-brand" : "ring-line")}
-                  style={{ background: p.canvas }}
+                  className={clsx("group rounded-2xl bg-shell p-2 text-left ring-1 transition hover:-translate-y-0.5", on ? "ring-2 ring-brand" : "ring-line")}
                 >
                   <span className="relative block h-12 overflow-hidden rounded-xl" style={{ background: `linear-gradient(120deg, ${p.brandDeep}, ${p.brand})` }}>
                     <span className="absolute bottom-1.5 right-1.5 size-4 rounded-full ring-2 ring-white/70" style={{ background: p.gold }} />
@@ -81,10 +80,35 @@ export function ThemeCard() {
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-shell px-4 py-3 ring-1 ring-line">
+            <span className="text-sm">Appearance</span>
+            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 ring-1 ring-line">
+              {(
+                [
+                  ["light", Sun, "Light"],
+                  ["dark", Moon, "Dark"],
+                  ["system", Monitor, "Auto (device)"],
+                ] as const
+              ).map(([v, I, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => set({ mode: v })}
+                  className={clsx(
+                    "flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition",
+                    (theme.mode ?? "light") === v ? "bg-brand text-white shadow-[var(--shadow-lift)]" : "text-muted hover:text-ink",
+                  )}
+                >
+                  <I size={14} /> {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <label className="flex items-center justify-between gap-3 rounded-2xl bg-shell px-4 py-3 ring-1 ring-line">
             <span className="flex items-center gap-2 text-sm">
               <Sparkles size={16} className="text-gold-deep" /> Dashboard animations
-              <span className="text-xs text-muted">(count-up numbers, moving bars, shimmer)</span>
+              <span className="text-xs text-muted">(motion, 3D tilt, confetti, shimmer)</span>
             </span>
             <button
               type="button"
@@ -99,7 +123,7 @@ export function ThemeCard() {
         </div>
 
         {/* Live preview */}
-        <div className="overflow-hidden rounded-3xl p-3 ring-1 ring-line" style={{ background: theme.canvas }}>
+        <div className="overflow-hidden rounded-3xl bg-canvas p-3 ring-1 ring-line">
           <p className="mb-2 px-1 text-[11px] font-medium text-muted">Live preview</p>
           <div className="anim-shimmer relative overflow-hidden rounded-2xl p-3 text-white" style={{ background: `linear-gradient(120deg, ${theme.brandDeep}, ${theme.brand}, ${theme.brandDeep})` }}>
             <p className="text-sm font-semibold">{db.settings?.name || "Your Finance"}</p>

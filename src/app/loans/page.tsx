@@ -10,12 +10,13 @@ import { downloadCSV } from "@/lib/csv";
 import { fmtDate } from "@/lib/dates";
 import { FREQ_LABEL, LOAN_TYPES, inr } from "@/lib/finance";
 import { useStore } from "@/lib/store";
+import { can } from "@/lib/auth";
 import type { LoanType } from "@/lib/types";
 
 type Status = "all" | "active" | "overdue" | "pending" | "closed";
 
 export default function LoansPage() {
-  const { db, summaries, customer } = useStore();
+  const { db, summaries, customer, me } = useStore();
   const [q, setQ] = useState("");
   const [type, setType] = useState<LoanType | "all">("all");
   const [status, setStatus] = useState<Status>("all");
@@ -71,9 +72,11 @@ export default function LoansPage() {
             >
               <Download size={16} /> Export
             </button>
-            <Link href="/loans/new" className="btn-primary">
-              <Plus size={16} /> New Loan
-            </Link>
+            {can(me?.role, "createLoan") && (
+              <Link href="/loans/new" className="btn-primary">
+                <Plus size={16} /> New Loan
+              </Link>
+            )}
           </>
         }
       />

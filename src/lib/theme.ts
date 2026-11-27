@@ -27,17 +27,41 @@ export function mix(a: string, b: string, t: number) {
   return `#${c(r1, r2)}${c(g1, g2)}${c(b1, b2)}`;
 }
 
+export function resolveMode(t: ThemeSettings): "light" | "dark" {
+  const m = t.mode ?? "light";
+  if (m !== "system") return m;
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 /** Apply a theme to the page by overriding the CSS colour tokens. */
 export function applyTheme(t: ThemeSettings = DEFAULT_THEME) {
   if (typeof document === "undefined") return;
-  const s = document.documentElement.style;
-  s.setProperty("--color-brand", t.brand);
+  const root = document.documentElement;
+  const s = root.style;
+  const dark = resolveMode(t) === "dark";
+  // in dark mode lift the main colour so it reads on dark surfaces
+  s.setProperty("--color-brand", dark ? mix(t.brand, "#ffffff", 0.18) : t.brand);
   s.setProperty("--color-brand-deep", t.brandDeep);
   s.setProperty("--color-gold", t.gold);
-  s.setProperty("--color-gold-deep", mix(t.gold, "#000000", 0.25));
+  s.setProperty("--color-gold-deep", dark ? mix(t.gold, "#ffffff", 0.1) : mix(t.gold, "#000000", 0.25));
   s.setProperty("--color-gold-light", mix(t.gold, "#ffffff", 0.5));
-  s.setProperty("--color-canvas", t.canvas);
-  s.setProperty("--color-shell", mix(t.canvas, "#ffffff", 0.55));
-  s.setProperty("--shadow-lift", `0 12px 32px -12px ${t.brandDeep}88`);
-  document.documentElement.dataset.anim = t.animations ? "on" : "off";
+  if (dark) {
+    const tint = (base: string, k: number) => mix(base, t.brandDeep, k);
+    s.setProperty("--color-canvas", tint("#06080f", 0.25));
+    s.setProperty("--color-shell", tint("#0d111c", 0.22));
+    s.setProperty("--color-surface", tint("#151b2b", 0.2));
+    s.setProperty("--color-ink", "#e9edf5");
+    s.setProperty("--color-muted", "#98a2b6");
+    s.setProperty("--color-line", tint("#283047", 0.15));
+    s.setProperty("--shadow-soft", "0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px -14px rgba(0,0,0,.7)");
+    s.setProperty("--shadow-pill", "0 1px 0 rgba(255,255,255,.05) inset, 0 6px 16px -8px rgba(0,0,0,.7)");
+  } else {
+    s.setProperty("--color-canvas", t.canvas);
+    s.setProperty("--color-shell", mix(t.canvas, "#ffffff", 0.55));
+    for (const k of ["--color-surface", "--color-ink", "--color-muted", "--color-line", "--shadow-soft", "--shadow-pill"]) s.removeProperty(k);
+  }
+  s.setProperty("--shadow-lift", `0 12px 32px -12px ${t.brandDeep}${dark ? "ee" : "88"}`);
+  s.colorScheme = dark ? "dark" : "light";
+  root.dataset.mode = dark ? "dark" : "light";
+  root.dataset.anim = t.animations ? "on" : "off";
 }
