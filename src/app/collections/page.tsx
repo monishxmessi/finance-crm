@@ -1,11 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { HandCoins, MessageCircle, Navigation, Phone, QrCode, Route } from "lucide-react";
+import { Check, HandCoins, MessageCircle, MessageSquarePlus, Navigation, Phone, QrCode, Route, Send } from "lucide-react";
+import { FollowUpModal } from "@/components/FollowUps";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PaymentModal, whatsappLink } from "@/components/PaymentModal";
-import { Avatar, Badge, Empty, PageHeader, Segmented, Stat } from "@/components/ui";
+import { Avatar, Badge, Empty, Modal, PageHeader, Progress, Segmented, Stat } from "@/components/ui";
 import { addDays, diffDays, fmtDate } from "@/lib/dates";
 import { LOAN_TYPES, inr, overdueBucket } from "@/lib/finance";
 import { directionsLink, hasCoords } from "@/lib/maps";
@@ -14,7 +15,9 @@ import { useStore } from "@/lib/store";
 type Tab = "overdue" | "today" | "week" | "collected";
 
 export default function CollectionsPage() {
-  const { db, summaries, customer, today } = useStore();
+  const { db, summaries, customer, today, addFollowUp } = useStore();
+  const [fuLoan, setFuLoan] = useState<string | undefined>();
+  const [queueOpen, setQueueOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("today");
   const [bucket, setBucket] = useState("");
   const [payLoan, setPayLoan] = useState<string | undefined>();
@@ -54,6 +57,11 @@ export default function CollectionsPage() {
         subtitle="Daily dues, overdue follow-up and field routes"
         actions={
           <>
+            {tab !== "collected" && list.length > 0 && (
+              <button className="btn-ghost" onClick={() => setQueueOpen(true)}>
+                <Send size={16} /> Remind all ({list.length})
+              </button>
+            )}
             {routeUrl && tab !== "collected" && (
               <a href={routeUrl} target="_blank" rel="noreferrer" className="btn-ghost">
                 <Route size={16} /> Route ({stops.length} stops)
@@ -159,6 +167,9 @@ export default function CollectionsPage() {
                     <a href={directionsLink(c.location, addr)} target="_blank" rel="noreferrer" className="icon-btn size-9" aria-label="Navigate">
                       <Navigation size={15} />
                     </a>
+                    <button className="icon-btn size-9" aria-label="Add follow-up" title="Call / visit / promise" onClick={() => setFuLoan(l.id)}>
+                      <MessageSquarePlus size={15} />
+                    </button>
                     <button
                       className="btn-ghost ml-auto px-3 py-2"
                       aria-label="Pay by QR"
@@ -188,6 +199,60 @@ export default function CollectionsPage() {
       </div>
 
       <PaymentModal loanId={payLoan || undefined} open={payLoan !== undefined} initialMode={payMode} onClose={() => setPayLoan(undefined)} />
+      <FollowUpModal loanId={fuLoan} open={!!fuLoan} onClose={() => setFuLoan(undefined)} />
+      <Modal open={queueOpen} onClose={() => setQueueOpen(false)} title="WhatsApp reminder queue" wide>
+        {(() => {
+          const sentToday = new Set((db.followUps ?? []).filter((f) => f.type === "reminder" && f.createdAt.slice(0, 10) === today).map((f) => f.loanId));
+          const done = list.filter((r) => sentToday.has(r.l.id)).length;
+          return (
+            <>
+              <p className="text-sm text-muted">Tap Send on each row: WhatsApp opens with the message ready. Rows tick off as you go.</p>
+              <div className="my-3 flex items-center gap-3 text-xs text-muted">
+                <Progress value={list.length ? done / list.length : 0} />
+                <span className="whitespace-nowrap">
+                  {done} / {list.length} sent
+                </span>
+              </div>
+              <div className="max-h-[55vh] divide-y divide-line/70 overflow-y-auto">
+                {list.map(({ l, s, c }, i) => {
+                  const amt = s.overdueAmount || s.nextDue!.amount - s.nextDue!.paid;
+                  const late = s.maxDaysOverdue;
+                  const msg = `Dear ${c.name}, your ${LOAN_TYPES[l.type].label} (${l.code}) payment of ${inr(amt)} is ${late ? `overdue by ${late} days` : "due"}. Kindly pay at the earliest.${
+                    db.settings?.payment?.upiId ? ` UPI: ${db.settings.payment.upiId}.` : ""
+                  } Thank you, ${db.settings?.name ?? ""}`;
+                  const sent = sentToday.has(l.id);
+                  return (
+                    <div key={l.id} className="anim-fade-up flex items-center gap-3 py-2.5" style={{ "--d": `${i * 40}ms` } as React.CSSProperties}>
+                      <Avatar name={c.name} size={36} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{c.name}</span>
+                        <span className="block truncate text-xs text-muted">
+                          {inr(amt)} · {late ? `${late}d late` : "due"} · {c.phone}
+                        </span>
+                      </span>
+                      {sent ? (
+                        <span className="anim-pop inline-flex items-center gap-1 rounded-full bg-paid/12 px-3 py-1.5 text-xs font-medium text-[#0f9a5a]">
+                          <Check size={13} /> Sent
+                        </span>
+                      ) : (
+                        <a
+                          href={whatsappLink(c.phone, msg)}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={() => addFollowUp({ loanId: l.id, type: "reminder", note: "WhatsApp reminder" })}
+                          className="btn bg-[#25d366] py-1.5 text-xs text-white"
+                        >
+                          <MessageCircle size={13} /> Send
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          );
+        })()}
+      </Modal>
     </>
   );
 }

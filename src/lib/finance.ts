@@ -18,11 +18,13 @@ export const FREQ_UNIT: Record<Frequency, string> = { daily: "days", weekly: "we
 export function inr(n: number, opts: { compact?: boolean } = {}) {
   if (opts.compact) {
     const a = Math.abs(n);
-    if (a >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
-    if (a >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
-    if (a >= 1e3) return `₹${(n / 1e3).toFixed(1)}K`;
+    const sign = n < 0 ? "−" : "";
+    if (a >= 1e7) return `${sign}₹${(a / 1e7).toFixed(2)} Cr`;
+    if (a >= 1e5) return `${sign}₹${(a / 1e5).toFixed(2)} L`;
+    if (a >= 1e3) return `${sign}₹${(a / 1e3).toFixed(1)}K`;
   }
-  return "₹" + Math.round(n).toLocaleString("en-IN");
+  const v = Math.round(n);
+  return (v < 0 ? "−₹" : "₹") + Math.abs(v).toLocaleString("en-IN");
 }
 
 export interface EmiResult {

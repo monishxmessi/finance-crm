@@ -5,7 +5,8 @@ import { todayISO } from "./dates";
 import { summarize, type LoanSummary } from "./finance";
 import { seedDB } from "./seed";
 import { demoUsers, hashPassword, randomSalt, verify } from "./auth";
-import type { BusinessSettings, Customer, DB, Loan, Payment, Role, User } from "./types";
+import type { Activity, BusinessSettings, Customer, DB, Expense, FollowUp, Loan, Payment, Role, User } from "./types";
+import { inr } from "./finance";
 
 /**
  * Local-first data store (saved in this browser's localStorage).
@@ -41,6 +42,11 @@ interface Store {
   resetDemo: () => void;
   clearAll: () => void;
   importDB: (db: DB) => void;
+  addExpense: (e: Omit<Expense, "id" | "createdAt" | "by">) => void;
+  deleteExpense: (id: string) => void;
+  addFollowUp: (f: Omit<FollowUp, "id" | "createdAt" | "by">) => FollowUp;
+  updateFollowUp: (id: string, patch: Partial<FollowUp>) => void;
+  log: (action: string, detail: string, href?: string) => void;
   /** Logged-in user (undefined = show login portal). */
   me?: User;
   login: (username: string, password: string) => Promise<string | null>;
@@ -62,6 +68,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const today = todayISO();
   const ref = useRef<DB>(db);
+  const sessionRef = useRef<string | null>(null);
+  sessionRef.current = sessionId;
 
   /** Apply a change synchronously so callers can use the created record immediately. */
   const commit = useCallback((fn: (d: DB) => DB) => {
@@ -88,6 +96,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       // first run (or data from before logins existed): create the demo accounts
       if (!initial.users?.length) initial.users = await demoUsers();
+      // data saved before accounts/follow-ups existed: add the sample entries once
+      if (initial.expenses === undefined) {
+        const sample = seedDB();
+        const loanIds = new Set(initial.loans.map((l) => l.id));
+        initial.expenses = sample.expenses;
+        initial.followUps = (sample.followUps ?? []).filter((f) => loanIds.has(f.loanId));
+      }
       ref.current = initial;
       setDb(initial);
       if (session && initial.users.some((u) => u.id === session && u.active)) setSessionId(session);
@@ -110,6 +125,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return out;
   }, [db.loans, db.payments, today]);
 
+  /** Activity log entry (who did what), newest first, capped at 500. */
+  const log = useCallback(
+    (action: string, detail: string, href?: string) => {
+      const u = ref.current.users?.find((x) => x.id === sessionRef.current);
+      const entry: Activity = { id: uid(), at: new Date().toISOString(), userId: u?.id, userName: u?.name, action, detail, href };
+      commit((d) => ({ ...d, activity: [entry, ...(d.activity ?? [])].slice(0, 500) }));
+    },
+    [commit],
+  );
+  const cname = (customerId: string) => ref.current.customers.find((c) => c.id === customerId)?.name ?? "customer";
+  const lcode = (loanId: string) => ref.current.loans.find((l) => l.id === loanId);
+
   const customer = useCallback((id: string) => db.customers.find((c) => c.id === id), [db.customers]);
   const loansOf = useCallback((cid: string) => db.loans.filter((l) => l.customerId === cid), [db.loans]);
 
@@ -117,14 +144,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const d = ref.current;
     const created: Customer = { ...c, id: uid(), code: `CUS-${d.seq.customer}`, createdAt: todayISO() };
     commit((d) => ({ ...d, customers: [created, ...d.customers], seq: { ...d.seq, customer: d.seq.customer + 1 } }));
+    log("Customer added", `${created.name} (${created.code})`, `/customers/${created.id}`);
     return created;
-  }, [commit]);
+  }, [commit, log]);
 
   const updateCustomer = useCallback((id: string, patch: Partial<Customer>) => {
     commit((d) => ({ ...d, customers: d.customers.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
   }, [commit]);
 
   const deleteCustomer = useCallback((id: string) => {
+    log("Customer deleted", cname(id));
     commit((d) => {
       const loanIds = new Set(d.loans.filter((l) => l.customerId === id).map((l) => l.id));
       return {
@@ -140,14 +169,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const d = ref.current;
     const created: Loan = { ...l, id: uid(), code: `LN-${d.seq.loan}`, createdAt: todayISO() };
     commit((d) => ({ ...d, loans: [created, ...d.loans], seq: { ...d.seq, loan: d.seq.loan + 1 } }));
+    log(created.status === "active" ? "Loan disbursed" : "Loan created", `${created.code} · ${inr(created.principal)} to ${cname(created.customerId)}`, `/loans/${created.id}`);
     return created;
-  }, [commit]);
+  }, [commit, log]);
 
   const updateLoan = useCallback((id: string, patch: Partial<Loan>) => {
+    const l = lcode(id);
+    if (l && patch.status && patch.status !== l.status)
+      log(patch.status === "active" ? (l.status === "pending" ? "Loan approved" : "Loan reopened") : "Loan closed", `${l.code} · ${cname(l.customerId)}`, `/loans/${id}`);
+    if (l?.asset && patch.asset && patch.asset.status !== l.asset.status) log("Asset status", `${l.code}: ${l.asset.status} → ${patch.asset.status}`, `/loans/${id}`);
     commit((d) => ({ ...d, loans: d.loans.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
   }, [commit]);
 
   const deleteLoan = useCallback((id: string) => {
+    const l = lcode(id);
+    if (l) log("Loan deleted", `${l.code} · ${cname(l.customerId)}`);
     commit((d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id), payments: d.payments.filter((p) => p.loanId !== id) }));
   }, [commit]);
 
@@ -155,10 +191,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const d = ref.current;
     const created: Payment = { ...p, id: uid(), receiptNo: `RCP-${d.seq.receipt}`, createdAt: new Date().toISOString() };
     commit((d) => ({ ...d, payments: [created, ...d.payments], seq: { ...d.seq, receipt: d.seq.receipt + 1 } }));
+    const l = lcode(created.loanId);
+    log("Payment collected", `${inr(created.amount)} ${created.mode.toUpperCase()} · ${created.receiptNo} · ${l ? cname(l.customerId) : ""}`, `/receipt/${created.id}`);
+    // a payment on or after a promise date keeps the open promise
+    commit((d) => ({
+      ...d,
+      followUps: d.followUps?.map((f) => (f.loanId === created.loanId && f.type === "promise" && f.status === "open" ? { ...f, status: "kept" } : f)),
+    }));
     return created;
-  }, [commit]);
+  }, [commit, log]);
 
   const deletePayment = useCallback((id: string) => {
+    const p = ref.current.payments.find((x) => x.id === id);
+    if (p) log("Payment deleted", `${p.receiptNo} · ${inr(p.amount)}`, `/loans/${p.loanId}`);
     commit((d) => ({ ...d, payments: d.payments.filter((p) => p.id !== id) }));
   }, [commit]);
 
@@ -180,6 +225,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateSettings: (patch: Partial<BusinessSettings>) =>
       commit((d) => ({ ...d, settings: { ...(d.settings ?? { name: "", address: "", phone: "" }), ...patch } })),
     me: sessionId ? db.users?.find((u) => u.id === sessionId && u.active) : undefined,
+    log,
+    addExpense: (e) => {
+      const u = ref.current.users?.find((x) => x.id === sessionRef.current);
+      const exp: Expense = { ...e, id: uid(), by: u?.name, createdAt: new Date().toISOString() };
+      commit((d) => ({ ...d, expenses: [exp, ...(d.expenses ?? [])] }));
+      log(exp.kind === "capital" ? "Capital added" : exp.kind === "drawing" ? "Owner withdrawal" : "Expense added", `${inr(exp.amount)}${exp.kind && exp.kind !== "expense" ? "" : ` · ${exp.category}`}${exp.note ? ` · ${exp.note}` : ""}`, "/accounts");
+    },
+    deleteExpense: (id) => {
+      const e = ref.current.expenses?.find((x) => x.id === id);
+      if (e) log("Expense deleted", `${inr(e.amount)} · ${e.category}`, "/accounts");
+      commit((d) => ({ ...d, expenses: d.expenses?.filter((x) => x.id !== id) }));
+    },
+    addFollowUp: (f) => {
+      const u = ref.current.users?.find((x) => x.id === sessionRef.current);
+      const fu: FollowUp = { ...f, id: uid(), by: u?.name, createdAt: new Date().toISOString(), status: f.type === "promise" ? "open" : f.status };
+      commit((d) => ({ ...d, followUps: [fu, ...(d.followUps ?? [])] }));
+      const l = lcode(f.loanId);
+      if (f.type !== "reminder")
+        log(
+          f.type === "promise" ? "Promise to pay" : f.type === "visit" ? "Field visit" : f.type === "call" ? "Call logged" : "Note added",
+          `${l ? `${l.code} · ${cname(l.customerId)}` : ""}${f.promiseAmount ? ` · ${inr(f.promiseAmount)} by ${f.promiseDate}` : ""}${f.note ? ` · ${f.note}` : ""}`,
+          `/loans/${f.loanId}`,
+        );
+      return fu;
+    },
+    updateFollowUp: (id, patch) => commit((d) => ({ ...d, followUps: d.followUps?.map((f) => (f.id === id ? { ...f, ...patch } : f)) })),
     login: async (username, password) => {
       const u = ref.current.users?.find((x) => x.username.toLowerCase() === username.trim().toLowerCase());
       if (!u || !(await verify(u, password))) return "Wrong username or password";
@@ -192,9 +263,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       commit((d) => ({ ...d, users: d.users?.map((x) => (x.id === u.id ? { ...x, lastLogin: new Date().toISOString() } : x)) }));
       setSessionId(u.id);
+      sessionRef.current = u.id;
+      log("Logged in", `${u.name} (${u.role})`);
       return null;
     },
     logout: () => {
+      log("Logged out", ref.current.users?.find((x) => x.id === sessionRef.current)?.name ?? "");
       try {
         sessionStorage.removeItem(SESSION);
         localStorage.removeItem(SESSION);
@@ -211,6 +285,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const salt = randomSalt();
       const user: User = { ...u, username: uname, id: uid(), salt, passHash: await hashPassword(password, salt), active: true, createdAt: todayISO() };
       commit((d) => ({ ...d, users: [...(d.users ?? []), user] }));
+      log("User added", `${user.name} (@${user.username}, ${user.role})`, "/settings");
       return null;
     },
     updateUser: (id, patch) => commit((d) => ({ ...d, users: d.users?.map((u) => (u.id === id ? { ...u, ...patch } : u)) })),
@@ -219,9 +294,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const passHash = await hashPassword(password, salt);
       commit((d) => ({ ...d, users: d.users?.map((u) => (u.id === id ? { ...u, salt, passHash } : u)) }));
     },
-    deleteUser: (id) => commit((d) => ({ ...d, users: d.users?.filter((u) => u.id !== id) })),
+    deleteUser: (id) => {
+      log("User removed", ref.current.users?.find((u) => u.id === id)?.name ?? "", "/settings");
+      commit((d) => ({ ...d, users: d.users?.filter((u) => u.id !== id) }));
+    },
     resetDemo: () => commit((d) => ({ ...seedDB(), settings: d.settings ? { ...seedDB().settings!, theme: d.settings.theme, payment: d.settings.payment } : seedDB().settings, users: d.users })),
-    clearAll: () => commit((d) => ({ ...empty, settings: d.settings, users: d.users })),
+    clearAll: () => commit((d) => ({ ...empty, settings: d.settings, users: d.users, activity: d.activity })),
     importDB: (next: DB) => commit((d) => (next.users?.length ? next : { ...next, users: d.users })),
   };
 

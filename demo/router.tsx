@@ -13,6 +13,12 @@ import Locations from "@/app/locations/page";
 import Reports from "@/app/reports/page";
 import Settings from "@/app/settings/page";
 import Receipt from "@/app/receipt/[id]/page";
+import FollowUps from "@/app/followups/page";
+import Accounts from "@/app/accounts/page";
+import ActivityLog from "@/app/activity/page";
+import Agreement from "@/app/loans/[id]/agreement/page";
+import Noc from "@/app/loans/[id]/noc/page";
+import Statement from "@/app/customers/[id]/statement/page";
 
 /** In-memory router for the single-file demo build (the host only keeps plain #names in the URL). */
 
@@ -21,10 +27,16 @@ const ROUTES: [string, ComponentType][] = [
   ["/customers", Customers],
   ["/customers/new", NewCustomer],
   ["/customers/:id/edit", EditCustomer],
+  ["/customers/:id/statement", Statement],
   ["/customers/:id", CustomerDetail],
   ["/loans", Loans],
   ["/loans/new", NewLoan],
+  ["/loans/:id/agreement", Agreement],
+  ["/loans/:id/noc", Noc],
   ["/loans/:id", LoanDetail],
+  ["/followups", FollowUps],
+  ["/accounts", Accounts],
+  ["/activity", ActivityLog],
   ["/collections", Collections],
   ["/assets", Assets],
   ["/locations", Locations],
@@ -33,7 +45,7 @@ const ROUTES: [string, ComponentType][] = [
   ["/receipt/:id", Receipt],
 ];
 
-const SECTIONS = ["customers", "loans", "collections", "assets", "locations", "reports", "settings"];
+const SECTIONS = ["customers", "loans", "collections", "followups", "assets", "locations", "accounts", "reports", "activity", "settings"];
 
 function initial(): string {
   try {

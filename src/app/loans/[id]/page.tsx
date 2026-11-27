@@ -1,7 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { BellRing, CheckCircle2, ExternalLink, HandCoins, Lock, MapPin, QrCode, Trash2 } from "lucide-react";
+import { BellRing, CheckCircle2, ExternalLink, FileCheck2, FileSignature, FileText, HandCoins, Lock, MapPin, MessageSquarePlus, QrCode, Trash2 } from "lucide-react";
+import { FollowUpModal, FollowUpTimeline } from "@/components/FollowUps";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,7 +22,8 @@ export default function LoanDetail() {
   const { db, summaries, customer, updateLoan, deleteLoan, deletePayment, today, me } = useStore();
   const role = me?.role;
   const [pay, setPay] = useState<false | "cash" | "upi">(false);
-  const [tab, setTab] = useState<"schedule" | "payments">("schedule");
+  const [tab, setTab] = useState<"schedule" | "payments" | "followups">("schedule");
+  const [fuOpen, setFuOpen] = useState(false);
 
   const loan = db.loans.find((l) => l.id === id);
   if (!loan) return <p className="p-10 text-center text-muted">Loan not found</p>;
@@ -103,17 +105,25 @@ export default function LoanDetail() {
       <div className="grid gap-4 lg:grid-cols-[1fr_360px] lg:gap-5">
         <Card className="p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-medium">{tab === "schedule" ? "Repayment schedule" : "Payments"}</h2>
+            <h2 className="text-xl font-medium">{tab === "schedule" ? "Repayment schedule" : tab === "payments" ? "Payments" : "Follow-ups"}</h2>
             <Segmented
               value={tab}
               onChange={setTab}
               options={[
                 { value: "schedule", label: "Schedule", count: loan.tenure },
                 { value: "payments", label: "Payments", count: payments.length },
+                { value: "followups", label: "Follow-ups", count: (db.followUps ?? []).filter((f) => f.loanId === loan.id).length },
               ]}
             />
           </div>
-          {tab === "schedule" ? (
+          {tab === "followups" ? (
+            <div>
+              <button className="btn-primary mb-4" onClick={() => setFuOpen(true)}>
+                <MessageSquarePlus size={16} /> Add call / visit / promise
+              </button>
+              <FollowUpTimeline loanId={loan.id} />
+            </div>
+          ) : tab === "schedule" ? (
             <div className="max-h-[560px] overflow-auto">
               <table className="w-full min-w-[480px] text-sm">
                 <thead className="sticky top-0 bg-white text-left text-xs text-muted">
@@ -233,6 +243,21 @@ export default function LoanDetail() {
           )}
 
           <Card className="space-y-2 p-5">
+            <h2 className="mb-1 text-lg font-medium">Documents</h2>
+            <Link href={`/loans/${loan.id}/agreement`} className="btn-ghost w-full justify-start">
+              <FileSignature size={15} /> Loan agreement
+            </Link>
+            <Link href={`/customers/${c.id}/statement`} className="btn-ghost w-full justify-start">
+              <FileText size={15} /> Customer statement
+            </Link>
+            {(loan.status === "closed" || s.outstanding === 0) && (
+              <Link href={`/loans/${loan.id}/noc`} className="btn-ghost w-full justify-start">
+                <FileCheck2 size={15} /> No-objection certificate (NOC)
+              </Link>
+            )}
+          </Card>
+
+          <Card className="space-y-2 p-5">
             <h2 className="mb-1 text-lg font-medium">Actions</h2>
             {loan.status === "active" && (
               <button
@@ -266,6 +291,7 @@ export default function LoanDetail() {
       </div>
 
       <PaymentModal loanId={loan.id} open={!!pay} initialMode={pay || "cash"} onClose={() => setPay(false)} />
+      <FollowUpModal loanId={loan.id} open={fuOpen} onClose={() => setFuOpen(false)} />
     </div>
   );
 }

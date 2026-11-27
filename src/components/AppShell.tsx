@@ -2,8 +2,11 @@
 
 import clsx from "clsx";
 import {
+  Activity,
   Banknote,
   Bell,
+  CalendarClock,
+  Landmark,
   ChartColumn,
   Gem,
   HandCoins,
@@ -39,8 +42,11 @@ const NAV = [
   { href: "/loans", label: "Loans", icon: Banknote },
   { href: "/collections", label: "Collections", icon: HandCoins },
   { href: "/assets", label: "Assets", icon: Gem },
+  { href: "/followups", label: "Follow-ups", icon: CalendarClock },
   { href: "/locations", label: "Locations", icon: MapPin },
+  { href: "/accounts", label: "Accounts", icon: Landmark },
   { href: "/reports", label: "Reports", icon: ChartColumn },
+  { href: "/activity", label: "Activity log", icon: Activity },
 ];
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -266,16 +272,26 @@ function Notifications({ open, onClose }: { open: boolean; onClose: () => void }
     const exp = l.asset?.details["Insurance expiry"];
     if (exp && diffDays(exp, today) <= 30 && diffDays(exp, today) >= 0)
       items.push({ href: `/loans/${l.id}`, title: `Insurance expiring — ${l.asset?.details["Reg. No"]}`, sub: `${c?.name} · ${fmtDate(exp)}`, tone: "bg-amber-400" });
+    for (const f of db.followUps ?? [])
+      if (f.loanId === l.id && f.type === "promise" && f.status === "open" && f.promiseDate)
+        items.push(
+          f.promiseDate === today
+            ? { href: "/followups", title: `${c?.name} promised ${f.promiseAmount ? inr(f.promiseAmount) : "payment"} today`, sub: l.code, tone: "bg-gold" }
+            : f.promiseDate < today
+              ? { href: "/followups", title: `Broken promise — ${c?.name}`, sub: `${l.code} · promised ${fmtDate(f.promiseDate)}`, tone: "bg-overdue" }
+              : { href: "", title: "", sub: "", tone: "" },
+        );
     if (l.status === "pending") items.push({ href: `/loans/${l.id}`, title: `Loan awaiting approval`, sub: `${c?.name} · ${inr(l.principal)}`, tone: "bg-partial" });
   }
   for (const c of db.customers.filter((c) => c.kycStatus === "pending"))
     items.push({ href: `/customers/${c.id}`, title: `KYC pending — ${c.name}`, sub: c.code, tone: "bg-amber-400" });
 
+  const shown = items.filter((n) => n.title);
   return (
     <Modal open={open} onClose={onClose} title="Notifications">
-      {items.length === 0 && <p className="py-6 text-center text-sm text-muted">You&apos;re all caught up</p>}
+      {shown.length === 0 && <p className="py-6 text-center text-sm text-muted">You&apos;re all caught up</p>}
       <div className="space-y-1">
-        {items.map((n, i) => (
+        {shown.map((n, i) => (
           <Link key={i} href={n.href} onClick={onClose} className="flex items-start gap-3 rounded-2xl px-3 py-2.5 hover:bg-shell">
             <span className={clsx("mt-1.5 size-2 shrink-0 rounded-full", n.tone)} />
             <span>

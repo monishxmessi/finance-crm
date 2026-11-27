@@ -143,9 +143,52 @@ export interface BusinessSettings {
   payment?: PaymentSettings;
 }
 
+export type ExpenseCategory = "salary" | "rent" | "fuel" | "electricity" | "stationery" | "commission" | "bank" | "other";
+
+export interface Expense {
+  id: string;
+  /** expense (default) = cost; capital = owner/investor money in; drawing = owner takes money out. Capital and drawings are not profit or loss. */
+  kind?: "expense" | "capital" | "drawing";
+  date: string;
+  category: ExpenseCategory;
+  amount: number;
+  mode: PayMode;
+  note?: string;
+  by?: string;
+  createdAt: string;
+}
+
+export type FollowUpType = "call" | "visit" | "promise" | "reminder" | "note";
+
+export interface FollowUp {
+  id: string;
+  loanId: string;
+  type: FollowUpType;
+  note?: string;
+  /** For promise-to-pay: when and how much the customer promised. */
+  promiseDate?: string;
+  promiseAmount?: number;
+  status?: "open" | "kept" | "broken";
+  by?: string;
+  createdAt: string;
+}
+
+export interface Activity {
+  id: string;
+  at: string;
+  userId?: string;
+  userName?: string;
+  action: string;
+  detail: string;
+  href?: string;
+}
+
 export interface DB {
   settings?: BusinessSettings;
   users?: User[];
+  expenses?: Expense[];
+  followUps?: FollowUp[];
+  activity?: Activity[];
   customers: Customer[];
   loans: Loan[];
   payments: Payment[];

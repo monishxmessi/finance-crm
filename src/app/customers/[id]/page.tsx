@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Banknote, Check, Copy, ExternalLink, MapPin, MessageCircle, Navigation, Pencil, Phone, Plus, Trash2, X } from "lucide-react";
+import { Banknote, Check, FileText, Copy, ExternalLink, MapPin, MessageCircle, Navigation, Pencil, Phone, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -77,6 +77,9 @@ export default function CustomerDetail() {
             <a href={whatsappLink(c.phone, `Hello ${c.name},`)} target="_blank" rel="noreferrer" className="icon-btn text-[#25d366]" aria-label="WhatsApp">
               <MessageCircle size={18} />
             </a>
+            <Link href={`/customers/${c.id}/statement`} className="btn-ghost">
+              <FileText size={15} /> Statement
+            </Link>
             <Link href={`/customers/${c.id}/edit`} className="btn-ghost">
               <Pencil size={15} /> Edit
             </Link>

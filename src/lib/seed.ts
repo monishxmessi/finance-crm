@@ -1,7 +1,7 @@
 import { addDays, addMonths, todayISO } from "./dates";
 import { buildSchedule } from "./finance";
 import { BRAND } from "./brand";
-import type { Customer, DB, Loan, Payment } from "./types";
+import type { Customer, DB, Expense, FollowUp, Loan, Payment } from "./types";
 
 /** Demo data generated relative to today so the dashboard always looks alive. */
 export function seedDB(): DB {
@@ -131,7 +131,35 @@ export function seedDB(): DB {
     }
   }
 
+  // sample office expenses for the last ~2 months
+  const expenses: Expense[] = [
+    { id: "cap1", kind: "capital", date: addDays(today, -460), category: "other", amount: 3000000, mode: "bank", note: "Owner capital", createdAt: today },
+  ];
+  const monthStart = today.slice(0, 8) + "01";
+  for (const m of [addMonths(monthStart, -1), monthStart]) {
+    expenses.push(
+      { id: `e${expenses.length}`, date: m, category: "rent", amount: 15000, mode: "bank", note: "Office rent", createdAt: m },
+      { id: `e${expenses.length + 1}`, date: m, category: "salary", amount: 24000, mode: "bank", note: "Staff salary (2)", createdAt: m },
+      { id: `e${expenses.length + 2}`, date: addDays(m, 6), category: "electricity", amount: 2240, mode: "upi", note: "EB bill", createdAt: m },
+    );
+  }
+  for (let k = 1; k <= 40; k += 3) {
+    const d = addDays(today, -k);
+    expenses.push({ id: `ef${k}`, date: d, category: "fuel", amount: 300 + ((k * 37) % 5) * 60, mode: "cash", note: "Field agent petrol", createdAt: d });
+  }
+  expenses.push({ id: "es1", date: addDays(today, -9), category: "stationery", amount: 850, mode: "cash", note: "Receipt books, files", createdAt: today });
+
+  const followUps: FollowUp[] = [
+    { id: "f1", loanId: "l5", type: "promise", promiseDate: addDays(today, 1), promiseAmount: 30000, status: "open", note: "Will pay after lorry trip payment", by: "Branch Manager", createdAt: addDays(today, -2) },
+    { id: "f2", loanId: "l7", type: "promise", promiseDate: addDays(today, -3), promiseAmount: 2000, status: "open", note: "Promised on Monday", by: "Vijay (Field Agent)", createdAt: addDays(today, -6) },
+    { id: "f3", loanId: "l7", type: "visit", note: "Shop closed, met wife. Asked to call back", by: "Vijay (Field Agent)", createdAt: addDays(today, -1) },
+    { id: "f4", loanId: "l6", type: "call", note: "Customer said business slow this week", by: "Branch Manager", createdAt: addDays(today, -4) },
+    { id: "f5", loanId: "l9", type: "promise", promiseDate: today, promiseAmount: 13250, status: "open", note: "Coming to office today", by: "Owner (Admin)", createdAt: addDays(today, -1) },
+  ];
+
   return {
+    expenses,
+    followUps,
     settings: { name: BRAND.name, address: "", phone: BRAND.phones.join(" / ") },
     customers,
     loans,

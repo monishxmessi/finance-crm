@@ -36,7 +36,8 @@ export const can = (role: Role | undefined, p: Permission) => !!role && MATRIX[r
 export function canOpen(role: Role | undefined, path: string) {
   if (!role) return false;
   if (path.startsWith("/settings")) return can(role, "settings");
-  if (path.startsWith("/reports")) return can(role, "reports");
+  if (path.startsWith("/reports") || path.startsWith("/accounts")) return can(role, "reports");
+  if (path.startsWith("/activity")) return can(role, "manageUsers");
   if (path.startsWith("/assets")) return can(role, "assets");
   if (path.startsWith("/loans/new")) return can(role, "createLoan");
   if (path.endsWith("/edit")) return can(role, "editCustomer");
