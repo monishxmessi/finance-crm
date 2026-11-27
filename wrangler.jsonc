@@ -2,10 +2,14 @@
 // Deploy:  npx wrangler deploy   (or npm run deploy). Cloudflare dashboard: build command `npm run build`, deploy command `npx wrangler deploy`
 // Docs:    https://developers.cloudflare.com/workers/static-assets/
 {
-  "name": "sri-mithran-finance",
+  "name": "mithran-finance-crm",
   "compatibility_date": "2025-09-01",
   // builds dist-web/ before every deploy, so `npx wrangler deploy` works on its own
   "build": { "command": "npm run build:web" },
+  // kept in sync with the dashboard (Settings → Observability)
+  "observability": {
+    "enabled": false
+  },
   "assets": {
     "directory": "./dist-web",
     // unknown paths load the app instead of a 404

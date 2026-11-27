@@ -11,7 +11,7 @@ The app runs entirely in the browser, so Cloudflare serves it as static files (f
 | `npm run build` / `npm run build:web` | Builds the full app into `dist-web/` (the Next.js build is `npm run build:next`) |
 | `npm run deploy` | Builds and deploys in one step |
 
-Your site will be at `https://sri-mithran-finance.<your-account>.workers.dev` (change `name` in `wrangler.jsonc` for a different address).
+Your site will be at `https://mithran-finance-crm.<your-account>.workers.dev` (change `name` in `wrangler.jsonc` for a different address).
 
 ---
 
@@ -48,7 +48,7 @@ npm run deploy
 ## Your own domain (e.g. `app.srimithranfinance.in`)
 
 1. Add the domain to Cloudflare (**Websites → Add a site**) and switch its nameservers as shown.
-2. **Workers & Pages → sri-mithran-finance → Settings → Domains & Routes → Add → Custom domain**.
+2. **Workers & Pages → mithran-finance-crm → Settings → Domains & Routes → Add → Custom domain**.
 
 ## Install on phones
 
